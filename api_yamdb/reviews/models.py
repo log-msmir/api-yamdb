@@ -1,9 +1,10 @@
-from django.db import models
 from django.contrib.auth.models import AbstractUser
+from django.db import models
 
 
 class CustomUser(AbstractUser):
     """Модель пользователя для расширения"""
+
     pass
 
 
@@ -12,7 +13,7 @@ class Category(models.Model):
 
     name = models.CharField(
         "Категория",
-        max_length=150,
+        max_length=250,
     )
     slug = models.SlugField(
         unique=True,
@@ -32,12 +33,12 @@ class Title(models.Model):
 
     name = models.CharField(
         "Название",
-        max_length=150,
+        max_length=250,
     )
     year = models.IntegerField(
         "Год издания",
     )
-    category = models.ForeignKey(
+    category_id = models.ForeignKey(
         Category,
         on_delete=models.CASCADE,
         related_name="titles",
@@ -62,6 +63,7 @@ class Genre(models.Model):
         unique=True,
         max_length=50,
     )
+
     class Meta:
         verbose_name = "Жанр"
         verbose_name_plural = "Жанры"
