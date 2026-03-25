@@ -29,7 +29,7 @@ class Category(models.Model):
 
 
 class Title(models.Model):
-    """Модель название произведения."""
+    """Модель произведения."""
 
     name = models.CharField(
         "Название",
