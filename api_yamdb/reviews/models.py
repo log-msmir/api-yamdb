@@ -67,7 +67,7 @@ class Review(models.Model):
         verbose_name_plural = 'Отзывы'
         constraints = [
             models.UniqueConstraint(
-                fields=['user', 'title'],
+                fields=['author', 'title'],
                 name='unique_user_title_temp'
             )
         ]
