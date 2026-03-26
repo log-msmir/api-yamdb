@@ -15,6 +15,6 @@ class ReviewViewSet(viewsets.ModelViewSet):
     def perform_create(self, serializer):
         title_id = self.kwargs.get('title_id')
         serializer.save(
-            user=self.request.user,
+            author=self.request.user,
             title=title_id
         )

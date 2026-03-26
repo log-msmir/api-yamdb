@@ -14,7 +14,7 @@ class IsAuthorOrModeratorOrAdmin(permissions.BasePermission):
             return True
 
         return (
-            obj.user == request.user
+            obj.author == request.user
             or getattr(request.user, 'role', 'user') == 'moderator'
             or getattr(request.user, 'role', 'user') == 'admin'
             or request.user.is_superuser
