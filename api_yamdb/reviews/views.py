@@ -6,6 +6,8 @@ from .permissions import IsAuthorOrModeratorOrAdmin
 
 
 class ReviewViewSet(viewsets.ModelViewSet):
+    """ViewSet для управления отзывами."""
+
     serializer_class = ReviewSerializer
     permission_classes = IsAuthorOrModeratorOrAdmin
 

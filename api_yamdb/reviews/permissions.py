@@ -4,6 +4,7 @@ from rest_framework import permissions
 class IsAuthorOrModeratorOrAdmin(permissions.BasePermission):
     """Разрешение на доступ к объекту только
     для автора, модератора или администратора."""
+
     def has_permission(self, request, view):
         if request.method in permissions.SAFE_METHODS:
             return True

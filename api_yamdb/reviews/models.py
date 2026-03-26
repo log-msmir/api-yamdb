@@ -9,7 +9,8 @@ class CustomUser(AbstractUser):
 
 
 class Review(models.Model):
-    """Модель отзывов"""
+    """Модель отзывов."""
+
     author = models.ForeignKey(
         CustomUser,
         on_delete=models.CASCADE,
