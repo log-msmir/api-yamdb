@@ -1,9 +1,9 @@
-
 from django.contrib import admin
 from django.urls import path, include
 from django.views.generic import TemplateView
 from rest_framework.routers import DefaultRouter
 from reviews.views import ReviewViewSet
+
 
 router = DefaultRouter()
 router.register(

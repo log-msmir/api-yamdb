@@ -1,6 +1,5 @@
 from django.db import models
 from django.contrib.auth.models import AbstractUser
-from django.conf import settings
 from django.core.validators import MinValueValidator, MaxValueValidator
 
 
@@ -9,8 +8,8 @@ class CustomUser(AbstractUser):
     pass
 
 
-class Review(models.Models):
-    user = models.ForeignKey(
+class Review(models.Model):
+    author = models.ForeignKey(
         CustomUser,
         on_delete=models.CASCADE,
         related_name='reviews',
@@ -24,7 +23,7 @@ class Review(models.Models):
         verbose_name='Оценка',
         validators=[MinValueValidator(1), MaxValueValidator(10)]
     )
-    pub_date = models.DateField(
+    pub_date = models.DateTimeField(
         auto_now_add=True,
         verbose_name='Дата публикации'
     )
@@ -38,4 +37,3 @@ class Review(models.Models):
                 name='unique_user_title_temp'
             )
         ]
-        ordering = ['-pub_date']

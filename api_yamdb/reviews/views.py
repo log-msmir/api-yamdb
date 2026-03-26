@@ -1,4 +1,3 @@
-from django.shortcuts import render
 from rest_framework import viewsets
 
 from .models import Review
@@ -11,8 +10,7 @@ class ReviewViewSet(viewsets.ModelViewSet):
     permission_classes = IsAuthorOrModeratorOrAdmin
 
     def get_queryset(self):
-        title_id = self.kwargs.get('title_id')
-        return Review.objects.filter(title=title_id)
+        return Review.objects.filter(title=self.kwargs.get('title_id'))
 
     def perform_create(self, serializer):
         title_id = self.kwargs.get('title_id')
