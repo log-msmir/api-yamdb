@@ -3,7 +3,7 @@ from django.contrib.auth.models import AbstractUser
 
 
 class CustomUser(AbstractUser):
-    """Модель пользователя для расширения"""
+    """Модель пользователя для расширения."""
     pass
 
 
@@ -12,6 +12,8 @@ class Review(models.Model):
 
 
 class Comments(models.Model):
+    """Модель комментариев."""
+
     review = models.ForeignKey(
         Review,
         on_delete=models.CASCADE,
