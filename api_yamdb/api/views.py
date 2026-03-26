@@ -1,3 +1,9 @@
-from django.shortcuts import render
+from rest_framework_simplejwt.views import TokenObtainPairView
 
-# Create your views here.
+from .serializers import CustomTokenObtainSerializer
+
+
+class CustomTokenObtainPairView(TokenObtainPairView):
+    """Представление для получения JWT токена."""
+
+    serializer_class = CustomTokenObtainSerializer
