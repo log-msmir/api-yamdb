@@ -9,7 +9,7 @@ class CategoryViewSet(viewsets.ModelViewSet):
 
 
 class TitleViewSet(viewsets.ModelViewSet):
-    queryset = Title.objects.select_related("category_id")
+    queryset = Title.objects.select_related("category")
     serializer_class = TitleSerializer
 
 

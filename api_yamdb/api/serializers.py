@@ -41,11 +41,22 @@ class GenreTitleSerializer(serializers.ModelSerializer):
 class TitleSerializer(serializers.ModelSerializer):
     """Сериализатор для модели приизведения."""
 
+    category = serializers.SlugRelatedField(
+        slug_field="name",
+        many=False,
+        read_only=True,
+    )
+    genre = serializers.SlugRelatedField(
+        slug_field="name",
+        many=True,
+        read_only=True,
+    )
     class Meta:
         model = Title
         fields = (
             "id",
             "name",
             "year",
-            "category_id",
+            "category",
+            "genre",
         )

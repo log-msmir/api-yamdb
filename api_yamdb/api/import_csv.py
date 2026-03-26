@@ -21,7 +21,7 @@ def import_data_from_csv(self):
                 if created:
                     obj.save()
             except Exception as ex:
-                msg = f"\n\nЧто-то пошло не так {name}\n{ex}"
+                msg = f"<br><br>Что-то пошло не так {name}<br>{ex}"
                 return HttpResponse(msg)
             result["category"] = "Сохранён"
 
@@ -39,7 +39,7 @@ def import_data_from_csv(self):
                 if created:
                     obj.save()
             except Exception as ex:
-                msg = f"\n\nЧто-то пошло не так {name}\n{ex}"
+                msg = f"<br><br>Что-то пошло не так {name}<br>{ex}"
                 return HttpResponse(msg)
             result["genre"] = "Сохранён"
 
@@ -49,38 +49,38 @@ def import_data_from_csv(self):
         for data_object in data:
             name = data_object[1]
             year = data_object[2]
-            category_id = data_object[3]
+            category = data_object[3]
             try:
-                category = Category.objects.get(id=category_id)
+                cat = Category.objects.get(id=category)
                 obj, created = Title.objects.get_or_create(
                     name=name,
                     year=year,
-                    category_id=category,
+                    category=cat,
                 )
                 if created:
                     obj.save()
             except Exception as ex:
-                msg = f"\n\nЧто-то пошло не так {name}\n{ex}"
+                msg = f"<br><br>Что-то пошло не так {name}<br>{ex}"
                 return HttpResponse(msg)
             result["titles"] = "Сохранён"
 
-    with open("./static/data/genre_title.csv", encoding="utf-8") as data_file:
-        data = csv.reader(data_file)
-        next(data)  # Skip header row
-        for data_object in data:
-            title_id = data_object[1]
-            genre_id = data_object[2]
-            try:
-                title = Title.objects.get(id=title_id)
-                genre = Genre.objects.get(id=genre_id)
-                obj, created = GenreTitle.objects.get_or_create(
-                    title_id=title,
-                    genre_id=genre,
-                )
-                if created:
-                    obj.save()
-            except Exception as ex:
-                msg = f"\n\nЧто-то пошло не так: genre_title\n{ex}"
-                return HttpResponse(msg)
-            result["genre_title"] = "Сохранён"
+    # with open("./static/data/genre_title.csv", encoding="utf-8") as data_file:
+    #     data = csv.reader(data_file)
+    #     next(data)  # Skip header row
+    #     for data_object in data:
+    #         title_id = data_object[1]
+    #         genre_id = data_object[2]
+    #         try:
+    #             title = Title.objects.get(id=title_id)
+    #             genre = Genre.objects.get(id=genre_id)
+    #             obj, created = GenreTitle.objects.get_or_create(
+    #                 title_id=title,
+    #                 genre_id=genre,
+    #             )
+    #             if created:
+    #                 obj.save()
+    #         except Exception as ex:
+    #             msg = f"<br><br>Что-то пошло не так: genre_title<br>{ex}"
+    #             return HttpResponse(msg)
+    #         result["genre_title"] = "Сохранён"
     return JsonResponse(result)
