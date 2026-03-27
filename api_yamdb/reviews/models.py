@@ -87,6 +87,18 @@ class TitleGenre(models.Model):
         Genre,
         on_delete=models.CASCADE,
     )
+    
+    #TODO year, description
+    
+    # {
+    #     "name": "string",
+    #     "year": 0,
+    #     "description": "string",
+    #     "genre": [
+    #     "string"
+    #     ],
+    #     "category": "string"
+    # }
 
     class Meta:
         db_table = "reviews_title_genre"

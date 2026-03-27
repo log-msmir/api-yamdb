@@ -90,5 +90,4 @@ class TitleGenreSerializer(serializers.ModelSerializer):
             "id",
             "title",
             "genre",
-            "genre_name",
         )
