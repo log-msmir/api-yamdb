@@ -10,6 +10,11 @@ router_v1.register(
     views.ReviewViewSet,
     basename='review'
 )
+router_v1.register(
+    r'titles/(?P<title_id>\d+)/reviews/(?P<review_id>\d+)/comments',
+    views.CommentViewSet,
+    basename='comment'
+)
 
 users_urls_v1 = [
     path('auth/signup/', views.UserRegistrationAPIView.as_view(),

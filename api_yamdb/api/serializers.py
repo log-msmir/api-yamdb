@@ -6,7 +6,7 @@ from django.core.cache import cache
 from django.db import IntegrityError
 
 from .utils import generate_confirmation_code
-from reviews.models import CustomUser, Review
+from reviews.models import CustomUser, Review, Comments
 
 
 class UserRegistrationSerializer(serializers.Serializer):
@@ -74,4 +74,15 @@ class ReviewSerializer(serializers.ModelSerializer):
     class Meta:
         model = Review
         fields = ('id', 'text', 'author', 'score', 'pub_date')
+        read_only_fields = ('pub_date',)
+
+
+class CommentSerializers(serializers.ModelSerializer):
+    """Сериализатор для модели Comments."""
+
+    author = serializers.StringRelatedField(read_only=True)
+
+    class Meta:
+        model = Comments
+        fields = ('id', 'text', 'author', 'pub_date')
         read_only_fields = ('pub_date',)
