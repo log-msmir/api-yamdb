@@ -20,7 +20,8 @@ class UserRegistrationSerializer(serializers.Serializer):
         email = validated_data['email']
         confirmation_code = generate_confirmation_code()
         user_data = {
-            'username': username, 'email': email, 'code': confirmation_code
+            'username': username, 'email': email,
+            'confirmation_code': confirmation_code
         }
         cache.set(
             f'{username}:{confirmation_code}', user_data,
@@ -86,3 +87,18 @@ class CommentSerializers(serializers.ModelSerializer):
         model = Comments
         fields = ('id', 'text', 'author', 'pub_date')
         read_only_fields = ('pub_date',)
+
+
+class UserProfileSerializer(serializers.ModelSerializer):
+    """Сериализатор данных пользователя."""
+
+    class Meta:
+        model = CustomUser
+        fields = ('username', 'email', 'first_name', 'last_name', 'bio')
+
+
+class AdminUserProfileSerializer(UserProfileSerializer):
+    """Сериализатор управления профилями пользователей."""
+
+    class Meta(UserProfileSerializer.Meta):
+        fields = UserProfileSerializer.Meta.fields + ('role',)

@@ -50,6 +50,15 @@ class CustomUser(AbstractUser):
     def __str__(self):
         return self.username
 
+    def is_admin(self) -> bool:
+        return self.role == self.Role.ADMIN
+
+    def is_moderator(self) -> bool:
+        return self.role == self.Role.MODERATOR
+
+    def is_admin_or_moderator(self) -> bool:
+        return self.role in (self.Role.ADMIN, self.Role.MODERATOR)
+
 
 class Review(models.Model):
     """Модель отзывов."""

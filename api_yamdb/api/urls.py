@@ -15,12 +15,18 @@ router_v1.register(
     views.CommentViewSet,
     basename='comment'
 )
+router_v1.register(
+    'users',
+    views.UserAdministrationViewSet,
+    basename='users'
+)
 
 users_urls_v1 = [
     path('auth/signup/', views.UserRegistrationAPIView.as_view(),
          name='registration'),
     path('auth/token/', views.CustomTokenObtainPairView.as_view(),
          name='token_obtain_pair'),
+    path('users/me/', views.UserProfileAPIView.as_view(), name='user_profile'),
 ]
 
 urlpatterns = [

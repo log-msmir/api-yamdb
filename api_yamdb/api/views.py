@@ -5,13 +5,14 @@ from django.core.mail import send_mail
 from django.conf import settings
 from django.shortcuts import get_object_or_404
 from rest_framework import viewsets
+from rest_framework.permissions import IsAuthenticated
 
-from reviews.models import Review, Comments
+from reviews.models import Review, Comments, CustomUser
 from .serializers import (
     UserRegistrationSerializer, CustomTokenObtainSerializer, ReviewSerializer,
-    CommentSerializers
+    CommentSerializers, UserProfileSerializer, AdminUserProfileSerializer
 )
-from .permissions import IsAuthorOrModeratorOrAdmin
+from .permissions import IsAuthorOrModeratorOrAdmin, IsAdmin
 
 
 class UserRegistrationAPIView(APIView):
@@ -25,7 +26,8 @@ class UserRegistrationAPIView(APIView):
             subject='Подтвердите регистрацию',
             message=(
                 f'Дорогой, {serializer_data['username']}!\n\n'
-                f'Ваш код подтверждения: {serializer_data.pop('code')}'
+                'Ваш код подтверждения:'
+                f'{serializer_data.pop('confirmation_code')}'
             ),
             from_email=settings.EMAIL_HOST_USER,  # TODO изменить на актуальный
             recipient_list=[serializer_data['email']],
@@ -83,3 +85,30 @@ class CommentViewSet(viewsets.ModelViewSet):
             author=self.request.user,
             review=self.get_review()
         )
+
+
+class UserProfileAPIView(APIView):
+    """Получение и редактирования данных профиля пользователя."""
+
+    permission_classes = (IsAuthenticated,)
+
+    def get(self, request):
+        serializer = UserProfileSerializer(request.user)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+    def patch(self, request):
+        serializer = UserProfileSerializer(
+            request.user, data=request.data, partial=True
+        )
+        if serializer.is_valid(raise_exception=True):
+            serializer.save()
+        return Response(serializer.data)
+
+
+class UserAdministrationViewSet(viewsets.ModelViewSet):
+    """ViewSet для управления пользователями."""
+
+    queryset = CustomUser.objects.all()
+    serializer_class = AdminUserProfileSerializer
+    permission_classes = (IsAdmin,)
+    lookup_field = 'username'
