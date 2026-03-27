@@ -1,7 +1,7 @@
 from django.urls import path, include
 from rest_framework.routers import DefaultRouter
 
-from reviews.views import CommentViewSet
+from .views import CommentViewSet
 
 
 router = DefaultRouter()
