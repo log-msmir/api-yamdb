@@ -1,5 +1,6 @@
 from pathlib import Path
 import os
+from datetime import timedelta
 
 from dotenv import load_dotenv
 
@@ -100,7 +101,7 @@ STATICFILES_DIRS = ((BASE_DIR / "static/"),)
 AUTH_USER_MODEL = 'reviews.CustomUser'
 
 CONFIRMATION_CODE_LENGTH: int = 4
-CONFIRMATION_CODE_LIFETIME: int = 300
+CONFIRMATION_CODE_LIFETIME: int = 300 * 10000  # TODO сменить на 300 сек
 
 EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
 EMAIL_HOST = os.getenv('EMAIL_HOST')
@@ -119,4 +120,8 @@ REST_FRAMEWORK = {
         "django_filters.rest_framework.DjangoFilterBackend",
         "rest_framework.filters.SearchFilter",
     ],
+}
+
+SIMPLE_JWT = {
+    "ACCESS_TOKEN_LIFETIME": timedelta(days=365),  # TODO сменить на 5 минут
 }

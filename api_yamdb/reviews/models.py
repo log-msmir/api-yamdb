@@ -1,8 +1,19 @@
-from django.contrib.auth.models import AbstractUser
+from django.db import models
+from django.contrib.auth.models import AbstractUser, BaseUserManager
 from django.contrib.auth.validators import ASCIIUsernameValidator
 from django.core.validators import MinValueValidator, MaxValueValidator
 
 from .validators import validate_username
+
+
+class UserAPIManager(BaseUserManager):
+    """Кастомный менеджер, без сохранения пароля."""
+
+    def create_user(self, username, email=None, **extra_fields):
+        user = self.model(username=username, email=email, **extra_fields)
+        user.set_unusable_password()
+        user.save()
+        return user
 
 
 class CustomUser(AbstractUser):
@@ -13,6 +24,7 @@ class CustomUser(AbstractUser):
         MODERATOR = 'moderator', 'Модератор'
         ADMIN = 'admin', 'Администратор'
 
+    api_objects = UserAPIManager()
     username = models.CharField(
         max_length=150, unique=True,
         validators=(ASCIIUsernameValidator, validate_username),
@@ -37,6 +49,15 @@ class CustomUser(AbstractUser):
 
     def __str__(self):
         return self.username
+
+    def is_admin(self) -> bool:
+        return self.role == self.Role.ADMIN
+
+    def is_moderator(self) -> bool:
+        return self.role == self.Role.MODERATOR
+
+    def is_admin_or_moderator(self) -> bool:
+        return self.role in (self.Role.ADMIN, self.Role.MODERATOR)
 
 
 class Review(models.Model):
@@ -66,10 +87,35 @@ class Review(models.Model):
         verbose_name_plural = 'Отзывы'
         constraints = [
             models.UniqueConstraint(
-                fields=['user', 'title'],
+                fields=['author', 'title'],
                 name='unique_user_title_temp'
             )
         ]
+
+    def __str__(self):
+        return self.title[:25]
+
+
+class Comments(models.Model):
+    """Модель комментариев."""
+
+    review = models.ForeignKey(
+        Review,
+        on_delete=models.CASCADE,
+        related_name='comments'
+    )
+    author = models.ForeignKey(
+        CustomUser,
+        on_delete=models.CASCADE,
+        related_name='comments'
+    )
+    text = models.TextField()
+    pub_date = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ('pub_date',)
+        verbose_name = 'Комментарий'
+        verbose_name_plural = 'Комментарии'
 
 
 
