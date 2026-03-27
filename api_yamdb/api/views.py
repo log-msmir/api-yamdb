@@ -1,6 +1,11 @@
 from rest_framework import viewsets
-from reviews.models import Category, Genre, GenreTitle, Title
-from .serializers import CategorySerializer, TitleSerializer, GenreSerializer, GenreTitleSerializer
+from reviews.models import Category, Genre, TitleGenre, Title
+from .serializers import (
+    CategorySerializer,
+    TitleSerializer,
+    GenreSerializer,
+    TitleGenreSerializer,
+)
 
 
 class CategoryViewSet(viewsets.ModelViewSet):
@@ -18,8 +23,10 @@ class GenreViewSet(viewsets.ModelViewSet):
     serializer_class = GenreSerializer
 
 
-class GenreTitleViewSet(viewsets.ModelViewSet):
-    queryset = GenreTitle.objects.prefetch_related("title_id").prefetch_related(
-        "genre_id",
+class TitleGenreViewSet(viewsets.ModelViewSet):
+    queryset = TitleGenre.objects.prefetch_related(
+        "title",
+    ).prefetch_related(
+        "genre",
     )
-    serializer_class = GenreTitleSerializer
+    serializer_class = TitleGenreSerializer

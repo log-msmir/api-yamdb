@@ -67,6 +67,7 @@ class Title(models.Model):
     genre = models.ManyToManyField(
         Genre,
         related_name="title_genre",
+        through="TitleGenre",
     )
 
     class Meta:
@@ -77,59 +78,23 @@ class Title(models.Model):
         return self.name
 
 
-class GenreTitle(models.Model):
-    genre_id = models.ForeignKey(
-        Genre,
-        on_delete=models.CASCADE,
-    )
-    title_id = models.ForeignKey(
+class TitleGenre(models.Model):
+    title = models.ForeignKey(
         Title,
         on_delete=models.CASCADE,
     )
+    genre = models.ForeignKey(
+        Genre,
+        on_delete=models.CASCADE,
+    )
+
+    class Meta:
+        db_table = "reviews_title_genre"
+        # unique_together = ["title_id", "genre_id"]
 
     constraints = [
         models.UniqueConstraint(
-            fields=("title_id", "genre_id"),
+            fields=("title", "genre"),
             name="unique_title_genre",
         ),
     ]
-
-
-
-
-
-
-
-# class Review(models.Model):
-#     # user = models.ForeignKey(
-#     #     CustomUser,
-#     #     on_delete=models.CASCADE,
-#     #     related_name="reviews",
-#     #     verbose_name="Пользователь",
-#     # )
-
-#     user = models.PositiveSmallIntegerField(
-#         verbose_name="Юзер",
-#         # validators=[MinValueValidator(1), MaxValueValidator(10)],
-#     )
-#     title = models.IntegerField(verbose_name="ID произведения")
-#     text = models.TextField(verbose_name="Текст отзыва")
-#     score = models.PositiveSmallIntegerField(verbose_name="Оценка")
-#     pub_date = models.DateTimeField(
-#         auto_now_add=True,
-#         verbose_name="Дата публикации",
-#     )
-
-#     class Meta:
-#         verbose_name = "Отзыв"
-#         verbose_name_plural = "Отзывы"
-#         constraints = [
-#             models.UniqueConstraint(
-#                 fields=["user", "title"],
-#                 name="unique_user_title_temp",
-#             ),
-#         ]
-#         ordering = ["-pub_date"]
-
-
-# TODO val
