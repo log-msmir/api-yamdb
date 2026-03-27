@@ -71,3 +71,6 @@ class Review(models.Model):
                 name='unique_user_title_temp'
             )
         ]
+
+    def __str__(self):
+        return self.title[:25]
