@@ -7,6 +7,8 @@ from .validators import validate_username
 
 
 class UserAPIManager(BaseUserManager):
+    """Кастомный менеджер, без сохранения пароля."""
+
     def create_user(self, username, email=None, **extra_fields):
         user = self.model(username=username, email=email, **extra_fields)
         user.set_unusable_password()
@@ -23,7 +25,6 @@ class CustomUser(AbstractUser):
         ADMIN = 'admin', 'Администратор'
 
     api_objects = UserAPIManager()
-
     username = models.CharField(
         max_length=150, unique=True,
         validators=(ASCIIUsernameValidator, validate_username),
