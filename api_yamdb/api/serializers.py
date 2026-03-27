@@ -4,9 +4,8 @@ from django.conf import settings
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 from django.core.cache import cache
 
-from reviews.models import CustomUser
 from .utils import generate_confirmation_code
-from reviews.models import CustomUser
+from reviews.models import CustomUser, Review
 
 
 class UserRegistrationSerializer(serializers.ModelSerializer):
@@ -54,3 +53,14 @@ class CustomTokenObtainSerializer(TokenObtainPairSerializer):
     class Meta:
         model = CustomUser
         fields = ('username', 'code')
+
+
+class ReviewSerializer(serializers.ModelSerializer):
+    """Сериализатор для модели Review."""
+
+    author = serializers.StringRelatedField(read_only=True)
+
+    class Meta:
+        model = Review
+        fields = ('id', 'text', 'author', 'score', 'pub_date')
+        read_only_fields = ('pub_date',)
