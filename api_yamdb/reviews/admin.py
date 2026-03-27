@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import CustomUser
+from .models import CustomUser, Review
 
 
 @admin.register(CustomUser)
@@ -12,3 +12,14 @@ class CustomUserAdmin(admin.ModelAdmin):
     class Meta:
         verbose_name = 'Пользователь'
         verbose_name_plural = 'Пользователи'
+
+
+@admin.register(Review)
+class ReviewAdmin(admin.ModelAdmin):
+    list_display = ('id', 'author', 'title', 'score', 'pub_date')
+    list_filter = ('score', 'pub_date')
+    search_fields = ('author__username', 'text')
+
+    class Meta:
+        verbose_name = 'Отзыв'
+        vrebose_name_plural = 'Отзывы'
