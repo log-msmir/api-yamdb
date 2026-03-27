@@ -1,14 +1,15 @@
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
-from rest_framework.permissions import IsAuthenticated
 from django.core.mail import send_mail
 from django.conf import settings
+from django.shortcuts import get_object_or_404
 from rest_framework import viewsets
 
-from reviews.models import Review
+from reviews.models import Review, Comments
 from .serializers import (
-    UserRegistrationSerializer, CustomTokenObtainSerializer, ReviewSerializer
+    UserRegistrationSerializer, CustomTokenObtainSerializer, ReviewSerializer,
+    CommentSerializers
 )
 from .permissions import IsAuthorOrModeratorOrAdmin
 
