@@ -1,36 +1,38 @@
 from rest_framework import serializers
 from django.core.cache import cache
 from django.conf import settings
-from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
+from rest_framework_simplejwt.tokens import RefreshToken
 from django.core.cache import cache
+from django.db import IntegrityError
 
 from .utils import generate_confirmation_code
 from reviews.models import CustomUser, Review
 
 
-class UserRegistrationSerializer(serializers.ModelSerializer):
+class UserRegistrationSerializer(serializers.Serializer):
     """Сериализатор регистрации пользователей."""
 
-    class Meta:
-        model = CustomUser
-        fields = ('email', 'username')
+    email = serializers.EmailField()
+    username = serializers.CharField()
 
     def create(self, validated_data):
-        username = self.validated_data['username']
-        email = self.validated_data['email']
-        code = generate_confirmation_code()
-        user_data = {'username': username, 'email': email, 'code': code}
+        username = validated_data['username']
+        email = validated_data['email']
+        confirmation_code = generate_confirmation_code()
+        user_data = {
+            'username': username, 'email': email, 'code': confirmation_code
+        }
         cache.set(
-            f'{username}:{code}', user_data,
+            f'{username}:{confirmation_code}', user_data,
             timeout=settings.CONFIRMATION_CODE_LIFETIME
         )
         return user_data
 
 
-class CustomTokenObtainSerializer(TokenObtainPairSerializer):
+class CustomTokenObtainSerializer(serializers.Serializer):
     """Сериализатор для выдачи токенов."""
 
-    username_field = 'username'
+    username = serializers.CharField(required=True)
     confirmation_code = serializers.CharField(required=True, write_only=True)
 
     def validate(self, attrs):
@@ -39,20 +41,29 @@ class CustomTokenObtainSerializer(TokenObtainPairSerializer):
         user_data = cache.get(f'{username}:{confirmation_code}')
         if user_data is None:
             raise serializers.ValidationError(
-                'Временный неактивен. Пожалуйста, запросите его повторно.'
+                {
+                    'confirmation_code': (
+                        'Код неактивен. Пожалуйста, запросите его повторно.'
+                    )
+                }
             )
-        user = CustomUser.objects.create_user(
-            username=user_data['username'], email=user_data['email']
-        )
-        refresh = self.get_token(user)
+        try:
+            user, created = CustomUser.api_objects.get_or_create(
+                username=user_data['username'],
+                email=user_data['email']
+            )
+        except IntegrityError:
+            raise serializers.ValidationError(
+                'Пользователь с такими данными уже существует. Пожалуйста,'
+                ' воспользуйте другим именем пользователя / паролем.'
+            )
+        finally:
+            cache.delete(f'{username}:{confirmation_code}')
 
+        token = RefreshToken.for_user(user)
         return {
-            'token': str(refresh.access_token),
+            'token': str(token.access_token),
         }
-
-    class Meta:
-        model = CustomUser
-        fields = ('username', 'code')
 
 
 class ReviewSerializer(serializers.ModelSerializer):

@@ -1,8 +1,9 @@
 from rest_framework.views import APIView
 from rest_framework.response import Response
+from rest_framework import status
+from rest_framework.permissions import IsAuthenticated
 from django.core.mail import send_mail
 from django.conf import settings
-from rest_framework_simplejwt.views import TokenObtainPairView
 from rest_framework import viewsets
 
 from reviews.models import Review
@@ -20,9 +21,9 @@ class UserRegistrationAPIView(APIView):
         serializer.is_valid(raise_exception=True)
         serializer_data = serializer.save()
         send_mail(
-            subject='Подтвердите регистрацию.',
+            subject='Подтвердите регистрацию',
             message=(
-                f'Дорогой, {serializer_data['username']}\n'
+                f'Дорогой, {serializer_data['username']}!\n\n'
                 f'Ваш код подтверждения: {serializer_data.pop('code')}'
             ),
             from_email=settings.EMAIL_HOST_USER,  # TODO изменить на актуальный
@@ -31,10 +32,16 @@ class UserRegistrationAPIView(APIView):
         return Response(serializer_data)
 
 
-class CustomTokenObtainPairView(TokenObtainPairView):
+class CustomTokenObtainPairView(APIView):
     """Представление для получения JWT токена."""
 
-    serializer_class = CustomTokenObtainSerializer
+    def post(self, request):
+        serializer = CustomTokenObtainSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        return Response(
+            serializer.validated_data, status=status.HTTP_200_OK
+        )
 
 
 class ReviewViewSet(viewsets.ModelViewSet):

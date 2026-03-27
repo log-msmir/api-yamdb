@@ -1,9 +1,17 @@
 from django.db import models
-from django.contrib.auth.models import AbstractUser
+from django.contrib.auth.models import AbstractUser, BaseUserManager
 from django.contrib.auth.validators import ASCIIUsernameValidator
 from django.core.validators import MinValueValidator, MaxValueValidator
 
 from .validators import validate_username
+
+
+class UserAPIManager(BaseUserManager):
+    def create_user(self, username, email=None, **extra_fields):
+        user = self.model(username=username, email=email, **extra_fields)
+        user.set_unusable_password()
+        user.save()
+        return user
 
 
 class CustomUser(AbstractUser):
@@ -13,6 +21,8 @@ class CustomUser(AbstractUser):
         USER = 'user', 'Пользователь'
         MODERATOR = 'moderator', 'Модератор'
         ADMIN = 'admin', 'Администратор'
+
+    api_objects = UserAPIManager()
 
     username = models.CharField(
         max_length=150, unique=True,
