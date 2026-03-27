@@ -32,7 +32,7 @@ class CustomTokenObtainSerializer(TokenObtainPairSerializer):
     """Сериализатор для выдачи токенов."""
 
     username_field = 'username'
-    code = serializers.CharField(required=True, write_only=True)
+    confirmation_code = serializers.CharField(required=True, write_only=True)
 
     def validate(self, attrs):
         username = attrs.get('username')
