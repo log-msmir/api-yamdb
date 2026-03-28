@@ -1,7 +1,7 @@
-from django.db import models
 from django.contrib.auth.models import AbstractUser, BaseUserManager
 from django.contrib.auth.validators import ASCIIUsernameValidator
-from django.core.validators import MinValueValidator, MaxValueValidator
+from django.core.validators import MaxValueValidator, MinValueValidator
+from django.db import models
 
 from .validators import validate_username
 
@@ -20,31 +20,32 @@ class CustomUser(AbstractUser):
     """Расширенная модель пользователя."""
 
     class Role(models.TextChoices):
-        USER = 'user', 'Пользователь'
-        MODERATOR = 'moderator', 'Модератор'
-        ADMIN = 'admin', 'Администратор'
+        USER = "user", "Пользователь"
+        MODERATOR = "moderator", "Модератор"
+        ADMIN = "admin", "Администратор"
 
     api_objects = UserAPIManager()
     username = models.CharField(
-        max_length=150, unique=True,
+        max_length=150,
+        unique=True,
         validators=(ASCIIUsernameValidator, validate_username),
-        verbose_name='Имя пользователя'
+        verbose_name="Имя пользователя",
     )
     email = models.EmailField(
-        max_length=254, unique=True, verbose_name='E-mail'
+        max_length=254, unique=True, verbose_name="E-mail"
     )
     first_name = models.CharField(
-        max_length=150, blank=True, verbose_name='Имя'
+        max_length=150, blank=True, verbose_name="Имя"
     )
     last_name = models.CharField(
-        max_length=150, blank=True, verbose_name='Фамилия'
+        max_length=150, blank=True, verbose_name="Фамилия"
     )
-    bio = models.TextField(
-        blank=True, verbose_name='Биография'
-    )
+    bio = models.TextField(blank=True, verbose_name="Биография")
     role = models.CharField(
-        max_length=15, choices=Role, default=Role.USER,
-        verbose_name='Статус пользователя'
+        max_length=15,
+        choices=Role,
+        default=Role.USER,
+        verbose_name="Статус пользователя",
     )
 
     def __str__(self):
@@ -66,29 +67,32 @@ class Review(models.Model):
     author = models.ForeignKey(
         CustomUser,
         on_delete=models.CASCADE,
-        related_name='reviews',
-        verbose_name='Пользователь'
+        related_name="reviews",
+        verbose_name="Пользователь",
     )
-    title = models.IntegerField(
-        verbose_name='ID произведения'
+    title = models.ForeignKey(
+        "Title",
+        verbose_name="ID произведения",
+        related_name="reviews",
+        on_delete=models.CASCADE,
     )
-    text = models.TextField(verbose_name='Текст отзыва')
+
+    text = models.TextField(verbose_name="Текст отзыва")
     score = models.PositiveSmallIntegerField(
-        verbose_name='Оценка',
-        validators=[MinValueValidator(1), MaxValueValidator(10)]
+        verbose_name="Оценка",
+        validators=[MinValueValidator(1), MaxValueValidator(10)],
     )
     pub_date = models.DateTimeField(
         auto_now_add=True,
-        verbose_name='Дата публикации'
+        verbose_name="Дата публикации",
     )
 
     class Meta:
-        verbose_name = 'Отзыв'
-        verbose_name_plural = 'Отзывы'
+        verbose_name = "Отзыв"
+        verbose_name_plural = "Отзывы"
         constraints = [
             models.UniqueConstraint(
-                fields=['author', 'title'],
-                name='unique_user_title_temp'
+                fields=["author", "title"], name="unique_user_title_temp"
             )
         ]
 
@@ -100,23 +104,18 @@ class Comments(models.Model):
     """Модель комментариев."""
 
     review = models.ForeignKey(
-        Review,
-        on_delete=models.CASCADE,
-        related_name='comments'
+        Review, on_delete=models.CASCADE, related_name="comments"
     )
     author = models.ForeignKey(
-        CustomUser,
-        on_delete=models.CASCADE,
-        related_name='comments'
+        CustomUser, on_delete=models.CASCADE, related_name="comments"
     )
     text = models.TextField()
     pub_date = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        ordering = ('pub_date',)
-        verbose_name = 'Комментарий'
-        verbose_name_plural = 'Комментарии'
-
+        ordering = ("pub_date",)
+        verbose_name = "Комментарий"
+        verbose_name_plural = "Комментарии"
 
 
 class Category(models.Model):
@@ -124,7 +123,7 @@ class Category(models.Model):
 
     name = models.CharField(
         "Категория",
-        max_length=250,
+        max_length=256,
     )
     slug = models.SlugField(
         unique=True,
@@ -144,7 +143,7 @@ class Genre(models.Model):
 
     name = models.CharField(
         "Жанр",
-        max_length=150,
+        max_length=256,
     )
     slug = models.SlugField(
         unique=True,
@@ -164,21 +163,26 @@ class Title(models.Model):
 
     name = models.CharField(
         "Название",
-        max_length=250,
+        max_length=256,
     )
     year = models.IntegerField(
         "Год издания",
     )
+
+    description = models.TextField("Описание", default="", blank=True)
+
     category = models.ForeignKey(
         Category,
         on_delete=models.CASCADE,
         related_name="title_category",
+        verbose_name="Категория",
     )
 
     genre = models.ManyToManyField(
         Genre,
         related_name="title_genre",
         through="TitleGenre",
+        verbose_name="Жанры",
     )
 
     class Meta:
@@ -198,18 +202,6 @@ class TitleGenre(models.Model):
         Genre,
         on_delete=models.CASCADE,
     )
-    
-    #TODO year, description
-    
-    # {
-    #     "name": "string",
-    #     "year": 0,
-    #     "description": "string",
-    #     "genre": [
-    #     "string"
-    #     ],
-    #     "category": "string"
-    # }
 
     class Meta:
         db_table = "reviews_title_genre"
