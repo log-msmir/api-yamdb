@@ -46,7 +46,7 @@ class UserRegistrationSerializer(serializers.Serializer):
     def create(self, validated_data):
         username = validated_data['username']
         email = validated_data['email']
-        confirmation_code = generate_confirmation_code(testing=True)
+        confirmation_code = generate_confirmation_code(testing=False)
         user_data = {
             'username': username, 'email': email,
             'confirmation_code': confirmation_code
@@ -64,18 +64,6 @@ class CustomTokenObtainSerializer(serializers.Serializer):
     username = serializers.CharField(required=True)
     confirmation_code = serializers.CharField(required=True, write_only=True)
 
-    def _get_or_create_user(self, user_data):
-        username = user_data['username']
-        email = user_data['email']
-        user = CustomUser.objects.filter(username=username).first()
-        if user and user.email != email:
-            raise serializers.ValidationError(
-                'Пользователь с такими данными уже существует.'
-            )
-        return CustomUser.api_objects.get_or_create(
-            username=username, email=email
-        )
-
     def validate(self, attrs):
         username = attrs.get('username')
         confirmation_code = attrs.get('confirmation_code')
@@ -88,7 +76,9 @@ class CustomTokenObtainSerializer(serializers.Serializer):
                     )
                 }
             )
-        user, created = self._get_or_create_user(user_data)
+        user, created = CustomUser.api_objects.get_or_create(
+            username=username, email=user_data['email']
+        )
         cache.delete(f'{username}:{confirmation_code}')
         token = RefreshToken.for_user(user)
         return {
