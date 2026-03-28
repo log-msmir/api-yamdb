@@ -3,7 +3,6 @@ from django.core.cache import cache
 from django.conf import settings
 from rest_framework_simplejwt.tokens import RefreshToken
 from django.core.cache import cache
-from django.db import IntegrityError
 
 from .utils import generate_confirmation_code
 from reviews.models import CustomUser, Review, Comments
@@ -12,13 +11,42 @@ from reviews.models import CustomUser, Review, Comments
 class UserRegistrationSerializer(serializers.Serializer):
     """Сериализатор регистрации пользователей."""
 
-    email = serializers.EmailField()
-    username = serializers.CharField()
+    email = serializers.EmailField(
+        required=True,
+        max_length=CustomUser._meta.get_field('email').max_length
+    )
+    username = serializers.CharField(
+        required=True,
+        max_length=CustomUser._meta.get_field('username').max_length,
+        validators=CustomUser._meta.get_field('username').validators,
+    )
+
+    def validate(self, attrs):
+        username = attrs.get('username')
+        email = attrs.get('email')
+        user_by_username = CustomUser.objects.filter(username=username).first()
+        user_by_email = CustomUser.objects.filter(email=email).first()
+        if not user_by_username and user_by_email:
+            raise serializers.ValidationError(
+                {'email': 'Пользователь с такими данными уже существует'}
+            )
+        elif user_by_username and not user_by_email:
+            raise serializers.ValidationError(
+                {'username': 'Пользователь с таким данными уже существует.'}
+            )
+        elif (user_by_username and user_by_email
+              and user_by_username != user_by_email):
+            raise serializers.ValidationError(
+                {'username': 'Пользователь с таким данными уже существует',
+                 'email': 'Пользователь с такими данными уже существует'}
+            )
+
+        return attrs
 
     def create(self, validated_data):
         username = validated_data['username']
         email = validated_data['email']
-        confirmation_code = generate_confirmation_code()
+        confirmation_code = generate_confirmation_code(testing=True)
         user_data = {
             'username': username, 'email': email,
             'confirmation_code': confirmation_code
@@ -36,6 +64,18 @@ class CustomTokenObtainSerializer(serializers.Serializer):
     username = serializers.CharField(required=True)
     confirmation_code = serializers.CharField(required=True, write_only=True)
 
+    def _get_or_create_user(self, user_data):
+        username = user_data['username']
+        email = user_data['email']
+        user = CustomUser.objects.filter(username=username).first()
+        if user and user.email != email:
+            raise serializers.ValidationError(
+                'Пользователь с такими данными уже существует.'
+            )
+        return CustomUser.api_objects.get_or_create(
+            username=username, email=email
+        )
+
     def validate(self, attrs):
         username = attrs.get('username')
         confirmation_code = attrs.get('confirmation_code')
@@ -48,19 +88,8 @@ class CustomTokenObtainSerializer(serializers.Serializer):
                     )
                 }
             )
-        try:
-            user, created = CustomUser.api_objects.get_or_create(
-                username=user_data['username'],
-                email=user_data['email']
-            )
-        except IntegrityError:
-            raise serializers.ValidationError(
-                'Пользователь с такими данными уже существует. Пожалуйста,'
-                ' воспользуйте другим именем пользователя / паролем.'
-            )
-        finally:
-            cache.delete(f'{username}:{confirmation_code}')
-
+        user, created = self._get_or_create_user(user_data)
+        cache.delete(f'{username}:{confirmation_code}')
         token = RefreshToken.for_user(user)
         return {
             'token': str(token.access_token),
@@ -92,13 +121,21 @@ class CommentSerializers(serializers.ModelSerializer):
 class UserProfileSerializer(serializers.ModelSerializer):
     """Сериализатор данных пользователя."""
 
+    role = serializers.CharField(read_only=True)
+
     class Meta:
         model = CustomUser
-        fields = ('username', 'email', 'first_name', 'last_name', 'bio')
+        fields = (
+            'username', 'email', 'first_name', 'last_name', 'bio', 'role'
+        )
 
 
-class AdminUserProfileSerializer(UserProfileSerializer):
-    """Сериализатор управления профилями пользователей."""
+class AdministrationUserProfiles(UserProfileSerializer):
+    """Сериализатор данных пользователей для администраторов."""
+
+    role = serializers.ChoiceField(
+        choices=CustomUser.Role.choices, required=False
+    )
 
     class Meta(UserProfileSerializer.Meta):
-        fields = UserProfileSerializer.Meta.fields + ('role',)
+        pass

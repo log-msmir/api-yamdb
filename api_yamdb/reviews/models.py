@@ -1,7 +1,10 @@
 from django.db import models
-from django.contrib.auth.models import AbstractUser, BaseUserManager
-from django.contrib.auth.validators import ASCIIUsernameValidator
-from django.core.validators import MinValueValidator, MaxValueValidator
+from django.contrib.auth.models import (
+    AbstractUser, BaseUserManager, UserManager
+)
+from django.core.validators import (
+    MinValueValidator, MaxValueValidator, RegexValidator
+)
 
 from .validators import validate_username
 
@@ -24,10 +27,17 @@ class CustomUser(AbstractUser):
         MODERATOR = 'moderator', 'Модератор'
         ADMIN = 'admin', 'Администратор'
 
+    objects = UserManager()
     api_objects = UserAPIManager()
     username = models.CharField(
         max_length=150, unique=True,
-        validators=(ASCIIUsernameValidator, validate_username),
+        validators=(
+            RegexValidator(
+                regex=r'^[\w.@+-]+\Z',
+                message='Имя пользователя содержит недопустимые символы'
+            ),
+            validate_username
+        ),
         verbose_name='Имя пользователя'
     )
     email = models.EmailField(

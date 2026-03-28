@@ -1,16 +1,17 @@
 from rest_framework.views import APIView
 from rest_framework.response import Response
-from rest_framework import status
+from rest_framework import status, filters
 from django.core.mail import send_mail
 from django.conf import settings
 from django.shortcuts import get_object_or_404
 from rest_framework import viewsets
 from rest_framework.permissions import IsAuthenticated
+from rest_framework.pagination import PageNumberPagination
 
 from reviews.models import Review, Comments, CustomUser
 from .serializers import (
     UserRegistrationSerializer, CustomTokenObtainSerializer, ReviewSerializer,
-    CommentSerializers, UserProfileSerializer, AdminUserProfileSerializer
+    CommentSerializers, UserProfileSerializer, AdministrationUserProfiles
 )
 from .permissions import IsAuthorOrModeratorOrAdmin, IsAdmin
 
@@ -109,6 +110,10 @@ class UserAdministrationViewSet(viewsets.ModelViewSet):
     """ViewSet для управления пользователями."""
 
     queryset = CustomUser.objects.all()
-    serializer_class = AdminUserProfileSerializer
+    serializer_class = AdministrationUserProfiles
     permission_classes = (IsAdmin,)
+    filter_backends = (filters.SearchFilter,)
+    search_fields = ('username',)
     lookup_field = 'username'
+    pagination_class = PageNumberPagination
+    http_method_names = ('get', 'post', 'patch', 'delete')
