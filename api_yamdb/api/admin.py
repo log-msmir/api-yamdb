@@ -1,3 +1,8 @@
 from django.contrib import admin
 
-# Register your models here.
+from reviews.models import Category, Genre, TitleGenre, Title
+
+admin.site.register(Category)
+admin.site.register(Genre)
+admin.site.register(TitleGenre)
+admin.site.register(Title)

@@ -2,9 +2,9 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status, filters
 from django.core.mail import send_mail
-from django.conf import settings
+from django.db.models import Avg
 from django.shortcuts import get_object_or_404
-from rest_framework import viewsets
+from rest_framework import filters, status, viewsets
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.pagination import PageNumberPagination
 
@@ -24,14 +24,14 @@ class UserRegistrationAPIView(APIView):
         serializer.is_valid(raise_exception=True)
         serializer_data = serializer.save()
         send_mail(
-            subject='Подтвердите регистрацию',
+            subject="Подтвердите регистрацию",
             message=(
-                f'Дорогой, {serializer_data['username']}!\n\n'
-                'Ваш код подтверждения:'
-                f'{serializer_data.pop('confirmation_code')}'
+                f"Дорогой, {serializer_data['username']}!\n\n"
+                "Ваш код подтверждения:"
+                f"{serializer_data.pop('confirmation_code')}"
             ),
             from_email=settings.EMAIL_HOST_USER,  # TODO изменить на актуальный
-            recipient_list=[serializer_data['email']],
+            recipient_list=[serializer_data["email"]],
         )
         return Response(serializer_data)
 
@@ -44,7 +44,8 @@ class CustomTokenObtainPairView(APIView):
         serializer.is_valid(raise_exception=True)
 
         return Response(
-            serializer.validated_data, status=status.HTTP_200_OK
+            serializer.validated_data,
+            status=status.HTTP_200_OK,
         )
 
 
@@ -55,14 +56,11 @@ class ReviewViewSet(viewsets.ModelViewSet):
     permission_classes = (IsAuthorOrModeratorOrAdmin,)
 
     def get_queryset(self):
-        return Review.objects.filter(title=self.kwargs.get('title_id'))
+        return Review.objects.filter(title=self.kwargs.get("title_id"))
 
     def perform_create(self, serializer):
-        title_id = self.kwargs.get('title_id')
-        serializer.save(
-            author=self.request.user,
-            title=title_id
-        )
+        title_id = self.kwargs.get("title_id")
+        serializer.save(author=self.request.user, title=title_id)
 
 
 class CommentViewSet(viewsets.ModelViewSet):
@@ -74,18 +72,15 @@ class CommentViewSet(viewsets.ModelViewSet):
     def get_review(self):
         return get_object_or_404(
             Review,
-            id=self.kwargs.get('review_id'),
-            title=self.kwargs.get('title_id')
+            id=self.kwargs.get("review_id"),
+            title=self.kwargs.get("title_id"),
         )
 
     def get_queryset(self):
-        return Comments.objects.filter(review_id=self.kwargs.get('review_id'))
+        return Comments.objects.filter(review_id=self.kwargs.get("review_id"))
 
     def perform_create(self, serializer):
-        serializer.save(
-            author=self.request.user,
-            review=self.get_review()
-        )
+        serializer.save(author=self.request.user, review=self.get_review())
 
 
 class UserProfileAPIView(APIView):
@@ -117,3 +112,33 @@ class UserAdministrationViewSet(viewsets.ModelViewSet):
     lookup_field = 'username'
     pagination_class = PageNumberPagination
     http_method_names = ('get', 'post', 'patch', 'delete')
+
+
+class TitleViewSet(viewsets.ModelViewSet):
+    """ViewSet для работы с произведениями."""
+
+    serializer_class = TitleSerializer
+    filter_backends = (filters.SearchFilter,)
+    filterset_fields = ('category__slug', 'genre__slug', 'name', 'year')
+    http_method_names = ('get', 'post', 'patch', 'delete')
+    pagination_class = PageNumberPagination
+    permission_classes = (IsAdminOrReadOnly,)
+
+    def get_queryset(self):
+        return (
+            Title.objects
+            .select_related('category')
+            .prefetch_related('genre')
+            .annotate(rating=Avg('reviews__score'))
+        )
+    
+
+class TitleGenreViewSet(viewsets.ModelViewSet):
+    """ViewSet для работы с промеэуточными произведениями-жанрами."""
+
+    queryset = TitleGenre.objects.prefetch_related(
+        "title",
+    ).prefetch_related(
+        "genre",
+    )
+    serializer_class = TitleGenreSerializer

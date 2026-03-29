@@ -3,9 +3,12 @@ from django.core.cache import cache
 from django.conf import settings
 from rest_framework_simplejwt.tokens import RefreshToken
 from django.core.cache import cache
+from django.db.models import Avg
 
 from .utils import generate_confirmation_code
-from reviews.models import CustomUser, Review, Comments
+from reviews.models import (
+    Category, Comments, CustomUser, Genre, Review, Title, TitleGenre,
+)
 
 
 class UserRegistrationSerializer(serializers.Serializer):
@@ -48,12 +51,14 @@ class UserRegistrationSerializer(serializers.Serializer):
         email = validated_data['email']
         confirmation_code = generate_confirmation_code(testing=False)
         user_data = {
-            'username': username, 'email': email,
-            'confirmation_code': confirmation_code
+            "username": username,
+            "email": email,
+            "confirmation_code": confirmation_code,
         }
         cache.set(
-            f'{username}:{confirmation_code}', user_data,
-            timeout=settings.CONFIRMATION_CODE_LIFETIME
+            f"{username}:{confirmation_code}",
+            user_data,
+            timeout=settings.CONFIRMATION_CODE_LIFETIME,
         )
         return user_data
 
@@ -65,9 +70,9 @@ class CustomTokenObtainSerializer(serializers.Serializer):
     confirmation_code = serializers.CharField(required=True, write_only=True)
 
     def validate(self, attrs):
-        username = attrs.get('username')
-        confirmation_code = attrs.get('confirmation_code')
-        user_data = cache.get(f'{username}:{confirmation_code}')
+        username = attrs.get("username")
+        confirmation_code = attrs.get("confirmation_code")
+        user_data = cache.get(f"{username}:{confirmation_code}")
         if user_data is None:
             raise serializers.ValidationError(
                 {
@@ -82,7 +87,7 @@ class CustomTokenObtainSerializer(serializers.Serializer):
         cache.delete(f'{username}:{confirmation_code}')
         token = RefreshToken.for_user(user)
         return {
-            'token': str(token.access_token),
+            "token": str(token.access_token),
         }
 
 
@@ -93,8 +98,8 @@ class ReviewSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Review
-        fields = ('id', 'text', 'author', 'score', 'pub_date')
-        read_only_fields = ('pub_date',)
+        fields = ("id", "text", "author", "score", "pub_date")
+        read_only_fields = ("pub_date",)
 
 
 class CommentSerializers(serializers.ModelSerializer):
@@ -104,8 +109,8 @@ class CommentSerializers(serializers.ModelSerializer):
 
     class Meta:
         model = Comments
-        fields = ('id', 'text', 'author', 'pub_date')
-        read_only_fields = ('pub_date',)
+        fields = ("id", "text", "author", "pub_date")
+        read_only_fields = ("pub_date",)
 
 
 class UserProfileSerializer(serializers.ModelSerializer):
@@ -129,3 +134,46 @@ class AdministrationUserProfiles(UserProfileSerializer):
 
     class Meta(UserProfileSerializer.Meta):
         pass
+
+
+class TitleSerializer(serializers.ModelSerializer):
+    """Сериализатор для произведения."""
+
+    category = serializers.SlugRelatedField(
+        queryset=Category.objects.all(),
+        slug_field="name",
+    )
+    genre = serializers.SlugRelatedField(
+        queryset=Genre.objects.all(),
+        many=True,
+        slug_field="name",
+    )
+    rating = serializers.IntegerField(read_only=True)
+
+    class Meta:
+        model = Title
+        fields = (
+            'id', 'name', 'rating', 'year', 'description', 'genre', 'category',
+        )
+
+    def validate_genre(self, value):
+        if not value:
+            raise serializers.ValidationError(
+                'Поле является обязательным для заполнения'
+            )
+        return value
+
+
+class TitleGenreSerializer(serializers.ModelSerializer):
+    """Сериализатор для модели Название-Жанр."""
+
+    title = TitleSerializer(read_only=True)
+    #genre = GenreSerializer(read_only=True, many=True)
+
+    class Meta:
+        model = TitleGenre
+        fields = (
+            "id",
+            "title",
+            "genre",
+        )
