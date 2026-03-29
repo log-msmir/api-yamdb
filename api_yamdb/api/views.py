@@ -12,9 +12,8 @@ from reviews.models import (Category, Comments, CustomUser, Genre, Review,
 
 from .filters import CategoryFilter, GenreFilter
 from .pagination import MyPageNumberPagination
-from .permissions import (IsAdmin, IsAdminOrReadOnly, IsAdminOrReadOnly2, 
-                          IsModeratorOrAdminOrReadOnly,
-                          IsModeratorOrAdminOrReadOnly2)
+from .permissions import (IsAdmin, IsAdminOrReadOnly, 
+                          IsModeratorOrAdminOrReadOnly,)
 from .serializers import (AdminUserProfileSerializer, CategorySerializer,
                           CommentSerializers, CustomTokenObtainSerializer,
                           GenreSerializer, ReviewSerializer,
@@ -139,7 +138,6 @@ class TitleViewSet(viewsets.ModelViewSet):
         'category': ['exact'],
         'genre': ['exact'],
     }
-    # filterset_fields = ('category__name', 'genre__name', 'name', 'year')
     http_method_names = ('get', 'post', 'patch', 'delete')
 
 
@@ -154,9 +152,7 @@ class CategoryViewSet(viewsets.ModelViewSet):
     filter_backends = (DjangoFilterBackend, filters.SearchFilter)
     search_fields = ('name', )
     filterset_class = CategoryFilter
-    # filterset_fields = ('name',)
     lookup_field = 'slug'
-    # lookup_field = 'slug'
 
 
 
@@ -165,8 +161,7 @@ class GenreViewSet(viewsets.ModelViewSet):
 
     queryset = Genre.objects.all()
     serializer_class = GenreSerializer
-    permission_classes = (IsAdminOrReadOnly2, )
-    # permission_classes = (IsModeratorOrAdminOrReadOnly2, )
+    permission_classes = (IsAdminOrReadOnly, )
     # pagination_class = MyPageNumberPagination
     filter_backends = (DjangoFilterBackend, filters.SearchFilter)
     search_fields = ('name', )

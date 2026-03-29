@@ -181,8 +181,6 @@ class Title(models.Model):
 
     genre = models.ManyToManyField(
         Genre,
-        # on_delete=models.SET_NULL,
-        null=True,
         related_name='title_genre',
         through='TitleGenre',
         verbose_name='Жанры',
@@ -208,7 +206,6 @@ class TitleGenre(models.Model):
 
     class Meta:
         db_table = 'reviews_title_genre'
-        # unique_together = ['title_id', 'genre_id']
 
     constraints = [
         models.UniqueConstraint(
