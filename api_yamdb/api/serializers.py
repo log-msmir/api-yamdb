@@ -5,13 +5,7 @@ from django.db.models import Avg
 from rest_framework import serializers
 from rest_framework_simplejwt.tokens import RefreshToken
 from reviews.models import (
-    Category,
-    Comments,
-    CustomUser,
-    Genre,
-    Review,
-    Title,
-    TitleGenre,
+    Category, Comments, CustomUser, Genre, Review, Title, TitleGenre
 )
 
 from .utils import generate_confirmation_code
@@ -24,16 +18,16 @@ class UserRegistrationSerializer(serializers.Serializer):
     username = serializers.CharField()
 
     def create(self, validated_data):
-        username = validated_data["username"]
-        email = validated_data["email"]
+        username = validated_data['username']
+        email = validated_data['email']
         confirmation_code = generate_confirmation_code()
         user_data = {
-            "username": username,
-            "email": email,
-            "confirmation_code": confirmation_code,
+            'username': username,
+            'email': email,
+            'confirmation_code': confirmation_code,
         }
         cache.set(
-            f"{username}:{confirmation_code}",
+            f'{username}:{confirmation_code}',
             user_data,
             timeout=settings.CONFIRMATION_CODE_LIFETIME,
         )
@@ -47,30 +41,30 @@ class CustomTokenObtainSerializer(serializers.Serializer):
     confirmation_code = serializers.CharField(required=True, write_only=True)
 
     def validate(self, attrs):
-        username = attrs.get("username")
-        confirmation_code = attrs.get("confirmation_code")
-        user_data = cache.get(f"{username}:{confirmation_code}")
+        username = attrs.get('username')
+        confirmation_code = attrs.get('confirmation_code')
+        user_data = cache.get(f'{username}:{confirmation_code}')
         if user_data is None:
             raise serializers.ValidationError({
-                "confirmation_code": (
-                    "Код неактивен. Пожалуйста, запросите его повторно."
+                'confirmation_code': (
+                    'Код неактивен. Пожалуйста, запросите его повторно.'
                 )
             })
         try:
             user, created = CustomUser.api_objects.get_or_create(
-                username=user_data["username"], email=user_data["email"]
+                username=user_data['username'], email=user_data['email']
             )
         except IntegrityError:
             raise serializers.ValidationError(
-                "Пользователь с такими данными уже существует. Пожалуйста,"
-                " воспользуйте другим именем пользователя / паролем."
+                'Пользователь с такими данными уже существует. Пожалуйста,'
+                ' воспользуйте другим именем пользователя / паролем.'
             )
         finally:
-            cache.delete(f"{username}:{confirmation_code}")
+            cache.delete(f'{username}:{confirmation_code}')
 
         token = RefreshToken.for_user(user)
         return {
-            "token": str(token.access_token),
+            'token': str(token.access_token),
         }
 
 
@@ -81,8 +75,8 @@ class ReviewSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Review
-        fields = ("id", "text", "author", "score", "pub_date")
-        read_only_fields = ("pub_date",)
+        fields = ('id', 'text', 'author', 'score', 'pub_date')
+        read_only_fields = ('pub_date',)
 
 
 class CommentSerializers(serializers.ModelSerializer):
@@ -92,8 +86,8 @@ class CommentSerializers(serializers.ModelSerializer):
 
     class Meta:
         model = Comments
-        fields = ("id", "text", "author", "pub_date")
-        read_only_fields = ("pub_date",)
+        fields = ('id', 'text', 'author', 'pub_date')
+        read_only_fields = ('pub_date',)
 
 
 class UserProfileSerializer(serializers.ModelSerializer):
@@ -101,14 +95,14 @@ class UserProfileSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = CustomUser
-        fields = ("username", "email", "first_name", "last_name", "bio")
+        fields = ('username', 'email', 'first_name', 'last_name', 'bio')
 
 
 class AdminUserProfileSerializer(UserProfileSerializer):
     """Сериализатор управления профилями пользователей."""
 
     class Meta(UserProfileSerializer.Meta):
-        fields = UserProfileSerializer.Meta.fields + ("role",)
+        fields = UserProfileSerializer.Meta.fields + ('role',)
 
     class CategorySerializer(serializers.ModelSerializer):
         """Сериализатор для модели категории."""
@@ -116,9 +110,9 @@ class AdminUserProfileSerializer(UserProfileSerializer):
     class Meta:
         model = Category
         fields = (
-            "id",
-            "name",
-            "slug",
+            'id',
+            'name',
+            'slug',
         )
 
 
@@ -127,10 +121,19 @@ class CategorySerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Category
-        fields = (
-            "name",
-            "slug",
-        )
+        exclude = ('id',)
+
+    def validate_name(self, value):
+        if len(value) < 1:
+            raise serializers.ValidationError('Поле Имя не должно быть пустым')
+
+        return value
+
+    def validate_slug(self, value):
+        if len(value) < 1:
+            raise serializers.ValidationError('Поле Slug не должно быть пустым')
+
+        return value
 
 
 class GenreSerializer(serializers.ModelSerializer):
@@ -138,11 +141,19 @@ class GenreSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Genre
-        fields = (
-            "id",
-            "name",
-            "slug",
-        )
+        exclude = ('id',)
+
+    def validate_name(self, value):
+        if len(value) < 1:
+            raise serializers.ValidationError('Поле Имя не должно быть пустым')
+
+        return value
+
+    def validate_slug(self, value):
+        if len(value) < 1:
+            raise serializers.ValidationError('Поле Slug не должно быть пустым')
+
+        return value
 
 
 class TitleSerializer(serializers.ModelSerializer):
@@ -150,12 +161,12 @@ class TitleSerializer(serializers.ModelSerializer):
 
     category = serializers.SlugRelatedField(
         queryset=Category.objects.all(),
-        slug_field="name",
+        slug_field='name',
     )
     genre = serializers.SlugRelatedField(
         queryset=Genre.objects.all(),
         many=True,
-        slug_field="name",
+        slug_field='name',
     )
     rating = serializers.IntegerField(read_only=True)
 
@@ -179,35 +190,35 @@ class TitleGenreSerializer(serializers.ModelSerializer):
     title = TitleSerializer(read_only=True)
     genre = GenreSerializer(read_only=True, many=True)
 
-    # title = serializers.ReadOnlyField(source="title.name")
-    # genre = serializers.ReadOnlyField(source="genre.name")
+    # title = serializers.ReadOnlyField(source='title.name')
+    # genre = serializers.ReadOnlyField(source='genre.name')
 
     # title_name = serializers.SlugRelatedField(
     #     Title,
     #     read_only=True,
     #     many=True,
-    #     # slug_field="name",
+    #     # slug_field='name',
     # )
 
     # genre = serializers.StringRelatedField(
     #     read_only=True,
     #     many=True,
-    #     # slug_field="name",
+    #     # slug_field='name',
     # )
 
     # genre_name = serializers.SlugRelatedField(
     #     # Genre,
     #     read_only=True,
     #     many=True,
-    #     slug_field="slug",
-    #     # slug_field="name",
+    #     slug_field='slug',
+    #     # slug_field='name',
     # )
 
     class Meta:
         model = TitleGenre
         fields = (
-            "id",
-            "title",
-            "genre",
-            # "genre__name",
+            'id',
+            'title',
+            'genre',
+            # 'genre__name',
         )
