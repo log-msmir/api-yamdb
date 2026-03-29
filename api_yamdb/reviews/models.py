@@ -3,7 +3,7 @@ from django.contrib.auth.validators import ASCIIUsernameValidator
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 
-from .validators import validate_username
+from .validators import validate_username, validate_year
 
 
 class UserAPIManager(BaseUserManager):
@@ -162,32 +162,38 @@ class Title(models.Model):
     """Модель произведения."""
 
     name = models.CharField(
-        "Название",
-        max_length=256,
+        verbose_name='Название', max_length=256
     )
-    year = models.IntegerField(
-        "Год издания",
+    year = models.PositiveIntegerField(
+        verbose_name='Год издания', validators=(validate_year,)
     )
-
-    description = models.TextField("Описание", default="", blank=True)
+    description = models.TextField(
+        verbose_name='Описание', null=True, blank=True
+    )
 
     category = models.ForeignKey(
         Category,
-        on_delete=models.CASCADE,
-        related_name="title_category",
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name='category',
         verbose_name="Категория",
     )
 
     genre = models.ManyToManyField(
         Genre,
-        related_name="title_genre",
-        through="TitleGenre",
-        verbose_name="Жанры",
+        related_name='titles',
+        through='TitleGenre',
+        verbose_name='Жанры',
     )
 
     class Meta:
-        verbose_name = "Произведение"
-        verbose_name_plural = "Произведения"
+        verbose_name = 'Произведение'
+        verbose_name_plural = 'Произведения'
+        constraints = (
+            models.UniqueConstraint(
+                fields=('name', 'year'), name='title_name_year'
+            ),
+        )
 
     def __str__(self):
         return self.name

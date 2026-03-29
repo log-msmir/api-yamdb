@@ -28,8 +28,6 @@ INSTALLED_APPS = [
     "rest_framework",
     "api.apps.ApiConfig",
     "reviews.apps.ReviewsConfig",
-    "drf_yasg",
-    "django_filters",
 ]
 
 MIDDLEWARE = [
@@ -118,7 +116,6 @@ REST_FRAMEWORK = {
     "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.LimitOffsetPagination",
     "PAGE_SIZE": 2,
     "DEFAULT_FILTER_BACKENDS": [
-        "django_filters.rest_framework.DjangoFilterBackend",
         "rest_framework.filters.SearchFilter",
     ],
 }

@@ -1,5 +1,3 @@
-from typing_extensions import ReadOnly
-
 from django.conf import settings
 from django.core.cache import cache
 from django.db import IntegrityError
@@ -154,31 +152,24 @@ class TitleSerializer(serializers.ModelSerializer):
         queryset=Category.objects.all(),
         slug_field="name",
     )
-
     genre = serializers.SlugRelatedField(
         queryset=Genre.objects.all(),
         many=True,
         slug_field="name",
     )
-
     rating = serializers.IntegerField(read_only=True)
 
     class Meta:
         model = Title
         fields = (
-            "id",
-            "name",
-            "rating",
-            "year",
-            "description",
-            "genre",
-            "category",
+            'id', 'name', 'rating', 'year', 'description', 'genre', 'category',
         )
 
     def validate_genre(self, value):
         if not value:
-            raise serializers.ValidationError("Поле обязательное")
-
+            raise serializers.ValidationError(
+                'Поле является обязательным для заполнения'
+            )
         return value
 
 

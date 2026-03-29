@@ -2,15 +2,14 @@ from django.conf import settings
 from django.core.mail import send_mail
 from django.db.models import Avg
 from django.shortcuts import get_object_or_404
-from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework import filters, status, viewsets
 from rest_framework.permissions import IsAuthenticated
+from rest_framework.pagination import PageNumberPagination
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from reviews.models import (Category, Comments, CustomUser, Genre, Review,
                             Title, TitleGenre)
 
-from .pagination import TitleLimitOffsetPagination
 from .permissions import IsAdmin, IsAdminOrReadOnly, IsAuthorOrModeratorOrAdmin
 from .serializers import (AdminUserProfileSerializer, CategorySerializer,
                           CommentSerializers, CustomTokenObtainSerializer,
@@ -118,28 +117,29 @@ class CategoryViewSet(viewsets.ModelViewSet):
 
     queryset = Category.objects.all()
     serializer_class = CategorySerializer
-    # pagination_class = TitleLimitOffsetPagination
-    # permission_classes = (IsAuthorOrModeratorOrAdmin, )
+    # pagination_class = PageNumberPagination
     permission_classes = (IsAdminOrReadOnly, )
-    filter_backends = (DjangoFilterBackend, filters.SearchFilter)
+    filter_backends = (filters.SearchFilter,)
     filterset_fields = ("name",)
 
 
 class TitleViewSet(viewsets.ModelViewSet):
     """ViewSet для работы с произведениями."""
 
+    serializer_class = TitleSerializer
+    filter_backends = (filters.SearchFilter,)
+    filterset_fields = ('category__slug', 'genre__slug', 'name', 'year')
+    http_method_names = ('get', 'post', 'patch', 'delete')
+    pagination_class = PageNumberPagination
+    permission_classes = (IsAdminOrReadOnly,)
+
     def get_queryset(self):
         return (
             Title.objects
-            .select_related("category")
-            .prefetch_related("genre")
-            .annotate(rating=Avg("reviews__score"))
+            .select_related('category')
+            .prefetch_related('genre')
+            .annotate(rating=Avg('reviews__score'))
         )
-
-    serializer_class = TitleSerializer
-    filter_backends = (DjangoFilterBackend, filters.SearchFilter)
-    filterset_fields = ("category", "genre", "name", "year")
-    http_method_names = ("get", "post", "patch", "delete")
 
 
 class GenreViewSet(viewsets.ModelViewSet):
@@ -148,8 +148,8 @@ class GenreViewSet(viewsets.ModelViewSet):
     queryset = Genre.objects.all()
     serializer_class = GenreSerializer
     permission_classes = (IsAdminOrReadOnly, )
-    pagination_class = TitleLimitOffsetPagination
-    filter_backends = (DjangoFilterBackend, filters.SearchFilter)
+    pagination_class = PageNumberPagination
+    filter_backends = (filters.SearchFilter)
     filterset_fields = ("name",)
 
 
