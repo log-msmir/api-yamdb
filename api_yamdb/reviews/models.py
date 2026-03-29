@@ -1,140 +1,23 @@
-from django.contrib.auth.models import AbstractUser, BaseUserManager
-from django.contrib.auth.validators import ASCIIUsernameValidator
-from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 
-from .validators import validate_username, validate_year
-
-
-class UserAPIManager(BaseUserManager):
-    """Кастомный менеджер, без сохранения пароля."""
-
-    def create_user(self, username, email=None, **extra_fields):
-        user = self.model(username=username, email=email, **extra_fields)
-        user.set_unusable_password()
-        user.save()
-        return user
-
-
-class CustomUser(AbstractUser):
-    """Расширенная модель пользователя."""
-
-    class Role(models.TextChoices):
-        USER = 'user', 'Пользователь'
-        MODERATOR = 'moderator', 'Модератор'
-        ADMIN = 'admin', 'Администратор'
-
-    api_objects = UserAPIManager()
-    username = models.CharField(
-        max_length=150,
-        unique=True,
-        validators=(ASCIIUsernameValidator, validate_username),
-        verbose_name='Имя пользователя',
-    )
-    email = models.EmailField(
-        max_length=254, unique=True, verbose_name='E-mail'
-    )
-    first_name = models.CharField(
-        max_length=150, blank=True, verbose_name='Имя'
-    )
-    last_name = models.CharField(
-        max_length=150, blank=True, verbose_name='Фамилия'
-    )
-    bio = models.TextField(blank=True, verbose_name='Биография')
-    role = models.CharField(
-        max_length=15,
-        choices=Role,
-        default=Role.USER,
-        verbose_name='Статус пользователя',
-    )
-
-    def __str__(self):
-        return self.username
-
-    def is_admin(self) -> bool:
-        return self.role == self.Role.ADMIN
-
-    def is_moderator(self) -> bool:
-        return self.role == self.Role.MODERATOR
-
-    def is_admin_or_moderator(self) -> bool:
-        return self.role in (self.Role.ADMIN, self.Role.MODERATOR)
-
-
-class Review(models.Model):
-    """Модель отзывов."""
-
-    author = models.ForeignKey(
-        CustomUser,
-        on_delete=models.CASCADE,
-        related_name='reviews',
-        verbose_name='Пользователь',
-    )
-    title = models.ForeignKey(
-        'Title',
-        verbose_name='ID произведения',
-        related_name='reviews',
-        on_delete=models.CASCADE,
-    )
-
-    text = models.TextField(verbose_name='Текст отзыва')
-    score = models.PositiveSmallIntegerField(
-        verbose_name='Оценка',
-        validators=[MinValueValidator(1), MaxValueValidator(10)],
-    )
-    pub_date = models.DateTimeField(
-        auto_now_add=True,
-        verbose_name='Дата публикации',
-    )
-
-    class Meta:
-        verbose_name = 'Отзыв'
-        verbose_name_plural = 'Отзывы'
-        constraints = [
-            models.UniqueConstraint(
-                fields=['author', 'title'], name='unique_user_title_temp'
-            )
-        ]
-
-    def __str__(self):
-        return self.title[:25]
-
-
-class Comments(models.Model):
-    """Модель комментариев."""
-
-    review = models.ForeignKey(
-        Review, on_delete=models.CASCADE, related_name='comments'
-    )
-    author = models.ForeignKey(
-        CustomUser, on_delete=models.CASCADE, related_name='comments'
-    )
-    text = models.TextField()
-    pub_date = models.DateTimeField(auto_now_add=True)
-
-    class Meta:
-        ordering = ('pub_date',)
-        verbose_name = 'Комментарий'
-        verbose_name_plural = 'Комментарии'
+from .validators import validate_year
 
 
 class Category(models.Model):
     """Модель категории."""
 
     name = models.CharField(
-        'Категория',
-        max_length=256,
+        verbose_name='Категория', max_length=256
     )
     slug = models.SlugField(
-        unique=True,
-        max_length=50,
+        verbose_name='Слаг', unique=True, max_length=50
     )
 
     class Meta:
         verbose_name = 'Категория'
         verbose_name_plural = 'Категории'
 
-    def __str__(self) -> str:
+    def __str__(self):
         return self.name
 
 
@@ -142,19 +25,17 @@ class Genre(models.Model):
     """Модель жанра."""
 
     name = models.CharField(
-        'Жанр',
-        max_length=256,
+        verbose_name='Жанр', max_length=256
     )
     slug = models.SlugField(
-        unique=True,
-        max_length=50,
+        verbose_name='Слаг', unique=True, max_length=50
     )
 
     class Meta:
         verbose_name = 'Жанр'
         verbose_name_plural = 'Жанры'
 
-    def __str__(self) -> str:
+    def __str__(self):
         return self.name
 
 
@@ -175,13 +56,13 @@ class Title(models.Model):
         Category,
         on_delete=models.SET_NULL,
         null=True,
-        related_name='category',
+        related_name='titles_by_category',
         verbose_name="Категория",
     )
 
     genre = models.ManyToManyField(
         Genre,
-        related_name='titles',
+        related_name='titles_by_genre',
         through='TitleGenre',
         verbose_name='Жанры',
     )
@@ -201,16 +82,11 @@ class Title(models.Model):
 
 class TitleGenre(models.Model):
     title = models.ForeignKey(
-        Title,
-        on_delete=models.CASCADE,
+        Title, on_delete=models.CASCADE, verbose_name='Произведение'
     )
     genre = models.ForeignKey(
-        Genre,
-        on_delete=models.CASCADE,
+        Genre, on_delete=models.CASCADE, verbose_name='Жанр'
     )
-
-    class Meta:
-        db_table = 'reviews_title_genre'
 
     constraints = [
         models.UniqueConstraint(

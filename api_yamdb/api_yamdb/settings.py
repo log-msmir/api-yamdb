@@ -97,8 +97,6 @@ STATIC_URL = "/static/"
 
 STATICFILES_DIRS = ((BASE_DIR / "static/"),)
 
-AUTH_USER_MODEL = "reviews.CustomUser"
-
 CONFIRMATION_CODE_LENGTH: int = 4
 CONFIRMATION_CODE_LIFETIME: int = 300 * 10000  # TODO сменить на 300 сек
 
@@ -115,7 +113,7 @@ REST_FRAMEWORK = {
     ),
     "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
     "PAGE_SIZE": 2,
-    "DEFAULT_FILTER_BACKENDS": [
+    "DEFAULT_FILTER_BACKENDS": (
         "rest_framework.filters.SearchFilter",
     ),
 }
