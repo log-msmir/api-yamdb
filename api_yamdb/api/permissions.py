@@ -25,12 +25,13 @@ class IsAdmin(permissions.BasePermission):
     """Разрешение на доступ, если пользователь аутентифицирован и он админ."""
 
     def has_permission(self, request, view):
-        if request.method in permissions.SAFE_METHODS:
-            return True
         return request.user.is_authenticated and request.user.is_admin
 
 
 class IsAdminOrReadOnly(permissions.BasePermission):
+    """
+    Разрешение на безопасный доступ всем. Изменение только админам.
+    """
 
     def has_permission(self, request, view):
         return (

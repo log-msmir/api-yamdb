@@ -5,6 +5,9 @@ from django.core.mail import send_mail
 from django.db.models import Avg
 from rest_framework import filters, viewsets, permissions
 from rest_framework.pagination import PageNumberPagination
+from django.conf import settings
+from django.shortcuts import get_object_or_404
+from rest_framework.permissions import IsAuthenticated
 
 from reviews.models import Review, Comments, CustomUser, Category, Genre, Title
 from .serializers import (
@@ -13,7 +16,9 @@ from .serializers import (
     CategorySerializer, GenreSerializer, TitleReadSerializer,
     TitleWriteSerializer
 )
-from .permissions import IsAuthorOrModeratorOrAdmin, IsAdmin, IsAdminOrReadOnly
+from .permissions import (
+    IsModeratorOrAdminOrReadOnly, IsAdmin, IsAdminOrReadOnly
+)
 from .mixins import ListCreateDestroyMixin
 
 
@@ -54,7 +59,7 @@ class ReviewViewSet(viewsets.ModelViewSet):
     """ViewSet для управления отзывами."""
 
     serializer_class = ReviewSerializer
-    permission_classes = (IsAuthorOrModeratorOrAdmin,)
+    permission_classes = (IsModeratorOrAdminOrReadOnly,)
 
     def get_queryset(self):
         return Review.objects.filter(title=self.kwargs.get("title_id"))
@@ -68,7 +73,7 @@ class CommentViewSet(viewsets.ModelViewSet):
     """ViewSet для работы с комментариями."""
 
     serializer_class = CommentSerializers
-    permission_classes = (IsAuthorOrModeratorOrAdmin,)
+    permission_classes = (IsModeratorOrAdminOrReadOnly,)
 
     def get_review(self):
         return get_object_or_404(
