@@ -136,25 +136,46 @@ class AdministrationUserProfiles(UserProfileSerializer):
         pass
 
 
-class TitleSerializer(serializers.ModelSerializer):
+class CategorySerializer(serializers.ModelSerializer):
+    """Сериализатор для модели категории."""
+
+    class Meta:
+        model = Category
+        fields = ('name', 'slug')
+
+
+class GenreSerializer(serializers.ModelSerializer):
+    """Сериализатор для модели жанра."""
+
+    class Meta:
+        model = Genre
+        fields = ('name', 'slug')
+
+
+class TitleReadSerializer(serializers.ModelSerializer):
     """Сериализатор для произведения."""
 
-    category = serializers.SlugRelatedField(
-        queryset=Category.objects.all(),
-        slug_field="name",
-    )
-    genre = serializers.SlugRelatedField(
-        queryset=Genre.objects.all(),
-        many=True,
-        slug_field="name",
-    )
+    category = CategorySerializer()
+    genre = GenreSerializer(many=True)
     rating = serializers.IntegerField(read_only=True)
 
     class Meta:
         model = Title
         fields = (
-            'id', 'name', 'rating', 'year', 'description', 'genre', 'category',
+            'id', 'name', 'rating', 'year', 'description', 'genre', 'category'
         )
+
+
+class TitleWriteSerializer(TitleReadSerializer):
+    category = serializers.SlugRelatedField(
+        queryset=Category.objects.all(), slug_field='slug'
+    )
+    genre = serializers.SlugRelatedField(
+        queryset=Genre.objects.all(), slug_field='slug', many=True
+    )
+
+    class Meta(TitleReadSerializer.Meta):
+        pass
 
     def validate_genre(self, value):
         if not value:
@@ -163,17 +184,3 @@ class TitleSerializer(serializers.ModelSerializer):
             )
         return value
 
-
-class TitleGenreSerializer(serializers.ModelSerializer):
-    """Сериализатор для модели Название-Жанр."""
-
-    title = TitleSerializer(read_only=True)
-    #genre = GenreSerializer(read_only=True, many=True)
-
-    class Meta:
-        model = TitleGenre
-        fields = (
-            "id",
-            "title",
-            "genre",
-        )

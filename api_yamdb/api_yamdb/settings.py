@@ -97,8 +97,6 @@ STATIC_URL = "/static/"
 
 STATICFILES_DIRS = ((BASE_DIR / "static/"),)
 
-AUTH_USER_MODEL = "reviews.CustomUser"
-
 CONFIRMATION_CODE_LENGTH: int = 4
 CONFIRMATION_CODE_LIFETIME: int = 300 * 10000  # TODO сменить на 300 сек
 
@@ -114,6 +112,7 @@ REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': (
         'rest_framework_simplejwt.authentication.JWTAuthentication',
     ),
+    "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
     'DEFAULT_RENDERER_CLASSES': (
         'rest_framework.renderers.JSONRenderer',
         'rest_framework.renderers.BrowsableAPIRenderer',

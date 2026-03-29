@@ -3,17 +3,18 @@ from rest_framework.response import Response
 from rest_framework import status, filters
 from django.core.mail import send_mail
 from django.db.models import Avg
-from django.shortcuts import get_object_or_404
-from rest_framework import filters, status, viewsets
-from rest_framework.permissions import IsAuthenticated
+from rest_framework import filters, viewsets, permissions
 from rest_framework.pagination import PageNumberPagination
 
-from reviews.models import Review, Comments, CustomUser
+from reviews.models import Review, Comments, CustomUser, Category, Genre, Title
 from .serializers import (
     UserRegistrationSerializer, CustomTokenObtainSerializer, ReviewSerializer,
-    CommentSerializers, UserProfileSerializer, AdministrationUserProfiles
+    CommentSerializers, UserProfileSerializer, AdministrationUserProfiles,
+    CategorySerializer, GenreSerializer, TitleReadSerializer,
+    TitleWriteSerializer
 )
-from .permissions import IsAuthorOrModeratorOrAdmin, IsAdmin
+from .permissions import IsAuthorOrModeratorOrAdmin, IsAdmin, IsAdminOrReadOnly
+from .mixins import ListCreateDestroyMixin
 
 
 class UserRegistrationAPIView(APIView):
@@ -117,12 +118,16 @@ class UserAdministrationViewSet(viewsets.ModelViewSet):
 class TitleViewSet(viewsets.ModelViewSet):
     """ViewSet для работы с произведениями."""
 
-    serializer_class = TitleSerializer
     filter_backends = (filters.SearchFilter,)
-    filterset_fields = ('category__slug', 'genre__slug', 'name', 'year')
+    search_fields = ('category__slug', 'genre__slug', 'name', 'year')
     http_method_names = ('get', 'post', 'patch', 'delete')
     pagination_class = PageNumberPagination
     permission_classes = (IsAdminOrReadOnly,)
+
+    def get_serializer_class(self):
+        if self.request.method in permissions.SAFE_METHODS:
+            return TitleReadSerializer
+        return TitleWriteSerializer
 
     def get_queryset(self):
         return (
@@ -131,14 +136,17 @@ class TitleViewSet(viewsets.ModelViewSet):
             .prefetch_related('genre')
             .annotate(rating=Avg('reviews__score'))
         )
-    
 
-class TitleGenreViewSet(viewsets.ModelViewSet):
-    """ViewSet для работы с промеэуточными произведениями-жанрами."""
 
-    queryset = TitleGenre.objects.prefetch_related(
-        "title",
-    ).prefetch_related(
-        "genre",
-    )
-    serializer_class = TitleGenreSerializer
+class CategoryViewSet(ListCreateDestroyMixin):
+    """ViewSet для работы с категориями."""
+
+    queryset = Category.objects.all()
+    serializer_class = CategorySerializer
+
+
+class GenreViewSet(ListCreateDestroyMixin):
+    """ViewSet для работы с жанрами."""
+
+    queryset = Genre.objects.all()
+    serializer_class = GenreSerializer
