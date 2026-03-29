@@ -8,13 +8,13 @@ def title_detail_queryset(id):
     queryset = (
         Title.objects
         # .select_related(
-        #     "author",
-        #     "category",
-        #     "location",
+        #     'author',
+        #     'category',
+        #     'location',
         # )
-        .annotate(score_count=Count("comments"))
+        .annotate(score_count=Count('comments'))
         .get(pk=id)
-        .order_by("-pub_date")
+        .order_by('-pub_date')
     )
 
     # if username:

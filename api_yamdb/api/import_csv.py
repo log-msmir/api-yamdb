@@ -3,11 +3,11 @@ import csv
 from django.http import HttpResponse, JsonResponse
 from reviews.models import Category, Comments, CustomUser, Genre, Review, Title, TitleGenre
 
-result = {"Название": "Статус"}
+result = {'Название': 'Статус'}
 
 
 def import_data_from_csv(_):
-    # with open("./static/data/category.csv", encoding="utf-8") as data_file:
+    # with open('./static/data/category.csv', encoding='utf-8') as data_file:
     #     data = csv.reader(data_file)
     #     next(data)  # Skip header row if present
     #     for data_object in data:
@@ -21,11 +21,11 @@ def import_data_from_csv(_):
     #             if created:
     #                 obj.save()
     #         except Exception as ex:
-    #             msg = f"<br><br>Что-то пошло не так {name}<br>{ex}"
+    #             msg = f'<br><br>Что-то пошло не так {name}<br>{ex}'
     #             return HttpResponse(msg)
-    #         result["category"] = "Сохранён"
+    #         result['category'] = 'Сохранён'
 
-    # with open("./static/data/genre.csv", encoding="utf-8") as data_file:
+    # with open('./static/data/genre.csv', encoding='utf-8') as data_file:
     #     data = csv.reader(data_file)
     #     next(data)  # Skip header row if present
     #     for data_object in data:
@@ -39,11 +39,11 @@ def import_data_from_csv(_):
     #             if created:
     #                 obj.save()
     #         except Exception as ex:
-    #             msg = f"<br><br>Что-то пошло не так {name}<br>{ex}"
+    #             msg = f'<br><br>Что-то пошло не так {name}<br>{ex}'
     #             return HttpResponse(msg)
-    #         result["genre"] = "Сохранён"
+    #         result['genre'] = 'Сохранён'
 
-    # with open("./static/data/titles.csv", encoding="utf-8") as data_file:
+    # with open('./static/data/titles.csv', encoding='utf-8') as data_file:
     #     data = csv.reader(data_file)
     #     next(data)  # Skip header row
     #     for data_object in data:
@@ -60,11 +60,11 @@ def import_data_from_csv(_):
     #             if created:
     #                 obj.save()
     #         except Exception as ex:
-    #             msg = f"<br><br>Что-то пошло не так {name}<br>{ex}"
+    #             msg = f'<br><br>Что-то пошло не так {name}<br>{ex}'
     #             return HttpResponse(msg)
-    #         result["titles"] = "Сохранён"
+    #         result['titles'] = 'Сохранён'
 
-    # with open("./static/data/genre_title.csv", encoding="utf-8") as data_file:
+    # with open('./static/data/genre_title.csv', encoding='utf-8') as data_file:
     #     data = csv.reader(data_file)
     #     next(data)  # Skip header row
     #     for data_object in data:
@@ -82,12 +82,12 @@ def import_data_from_csv(_):
     #             if created:
     #                 obj.save()
     #         except Exception as ex:
-    #             msg = f"<br><br>Что-то пошло не так: genre_title<br>{ex}"
+    #             msg = f'<br><br>Что-то пошло не так: genre_title<br>{ex}'
     #             return HttpResponse(msg)
-    #         result["title_genre"] = "Сохранён"
+    #         result['title_genre'] = 'Сохранён'
 
 
-    # with open("./static/data/users.csv", encoding="utf-8") as data_file:
+    # with open('./static/data/users.csv', encoding='utf-8') as data_file:
     #     # id,username,email,role,bio,first_name,last_name
     #     data = csv.reader(data_file)
     #     next(data)  # Skip header row
@@ -116,13 +116,13 @@ def import_data_from_csv(_):
     #             if created:
     #                 obj.save()
     #         except Exception as ex:
-    #             msg = f"<br><br>Что-то пошло не так: users<br>{ex}"
+    #             msg = f'<br><br>Что-то пошло не так: users<br>{ex}'
     #             return HttpResponse(msg)
-    #         result["CustomUser"] = "Сохранён"
+    #         result['CustomUser'] = 'Сохранён'
 
 
 
-    # with open("./static/data/review.csv", encoding="utf-8") as data_file:
+    # with open('./static/data/review.csv', encoding='utf-8') as data_file:
     #     # id,title_id,text,author,score,pub_date
     #     data = csv.reader(data_file)
     #     next(data)  # Skip header row
@@ -151,12 +151,12 @@ def import_data_from_csv(_):
     #                 obj.save()
     #         except Exception as ex:
     #             continue
-    #             msg = f"<br><br>Что-то пошло не так: review<br>{ex}"
+    #             msg = f'<br><br>Что-то пошло не так: review<br>{ex}'
     #             return HttpResponse(msg)
-    #     result["review"] = "Сохранён"
+    #     result['review'] = 'Сохранён'
 
 
-    with open("./static/data/comments.csv", encoding="utf-8") as data_file:
+    with open('./static/data/comments.csv', encoding='utf-8') as data_file:
         # id,review_id,text,author,pub_date
         data = csv.reader(data_file)
         next(data)  # Skip header row
@@ -183,9 +183,9 @@ def import_data_from_csv(_):
                     obj.save()
             except Exception as ex:
                 # continue
-                msg = f"<br><br>Что-то пошло не так: comments<br>{ex}"
+                msg = f'<br><br>Что-то пошло не так: comments<br>{ex}'
                 return HttpResponse(msg)
-        result["review"] = "Сохранён"
+        result['review'] = 'Сохранён'
 
 
 # id,review_id,text,author,pub_date

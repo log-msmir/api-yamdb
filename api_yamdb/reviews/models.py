@@ -20,32 +20,32 @@ class CustomUser(AbstractUser):
     """Расширенная модель пользователя."""
 
     class Role(models.TextChoices):
-        USER = "user", "Пользователь"
-        MODERATOR = "moderator", "Модератор"
-        ADMIN = "admin", "Администратор"
+        USER = 'user', 'Пользователь'
+        MODERATOR = 'moderator', 'Модератор'
+        ADMIN = 'admin', 'Администратор'
 
     api_objects = UserAPIManager()
     username = models.CharField(
         max_length=150,
         unique=True,
         validators=(ASCIIUsernameValidator, validate_username),
-        verbose_name="Имя пользователя",
+        verbose_name='Имя пользователя',
     )
     email = models.EmailField(
-        max_length=254, unique=True, verbose_name="E-mail"
+        max_length=254, unique=True, verbose_name='E-mail'
     )
     first_name = models.CharField(
-        max_length=150, blank=True, verbose_name="Имя"
+        max_length=150, blank=True, verbose_name='Имя'
     )
     last_name = models.CharField(
-        max_length=150, blank=True, verbose_name="Фамилия"
+        max_length=150, blank=True, verbose_name='Фамилия'
     )
-    bio = models.TextField(blank=True, verbose_name="Биография")
+    bio = models.TextField(blank=True, verbose_name='Биография')
     role = models.CharField(
         max_length=15,
         choices=Role,
         default=Role.USER,
-        verbose_name="Статус пользователя",
+        verbose_name='Статус пользователя',
     )
 
     def __str__(self):
@@ -67,32 +67,32 @@ class Review(models.Model):
     author = models.ForeignKey(
         CustomUser,
         on_delete=models.CASCADE,
-        related_name="reviews",
-        verbose_name="Пользователь",
+        related_name='reviews',
+        verbose_name='Пользователь',
     )
     title = models.ForeignKey(
-        "Title",
-        verbose_name="ID произведения",
-        related_name="reviews",
+        'Title',
+        verbose_name='ID произведения',
+        related_name='reviews',
         on_delete=models.CASCADE,
     )
 
-    text = models.TextField(verbose_name="Текст отзыва")
+    text = models.TextField(verbose_name='Текст отзыва')
     score = models.PositiveSmallIntegerField(
-        verbose_name="Оценка",
+        verbose_name='Оценка',
         validators=[MinValueValidator(1), MaxValueValidator(10)],
     )
     pub_date = models.DateTimeField(
         auto_now_add=True,
-        verbose_name="Дата публикации",
+        verbose_name='Дата публикации',
     )
 
     class Meta:
-        verbose_name = "Отзыв"
-        verbose_name_plural = "Отзывы"
+        verbose_name = 'Отзыв'
+        verbose_name_plural = 'Отзывы'
         constraints = [
             models.UniqueConstraint(
-                fields=["author", "title"], name="unique_user_title_temp"
+                fields=['author', 'title'], name='unique_user_title_temp'
             )
         ]
 
@@ -104,25 +104,25 @@ class Comments(models.Model):
     """Модель комментариев."""
 
     review = models.ForeignKey(
-        Review, on_delete=models.CASCADE, related_name="comments"
+        Review, on_delete=models.CASCADE, related_name='comments'
     )
     author = models.ForeignKey(
-        CustomUser, on_delete=models.CASCADE, related_name="comments"
+        CustomUser, on_delete=models.CASCADE, related_name='comments'
     )
     text = models.TextField()
     pub_date = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        ordering = ("pub_date",)
-        verbose_name = "Комментарий"
-        verbose_name_plural = "Комментарии"
+        ordering = ('pub_date',)
+        verbose_name = 'Комментарий'
+        verbose_name_plural = 'Комментарии'
 
 
 class Category(models.Model):
     """Модель категории."""
 
     name = models.CharField(
-        "Категория",
+        'Категория',
         max_length=256,
     )
     slug = models.SlugField(
@@ -131,8 +131,8 @@ class Category(models.Model):
     )
 
     class Meta:
-        verbose_name = "Категория"
-        verbose_name_plural = "Категории"
+        verbose_name = 'Категория'
+        verbose_name_plural = 'Категории'
 
     def __str__(self) -> str:
         return self.name
@@ -142,7 +142,7 @@ class Genre(models.Model):
     """Модель жанра."""
 
     name = models.CharField(
-        "Жанр",
+        'Жанр',
         max_length=256,
     )
     slug = models.SlugField(
@@ -151,8 +151,8 @@ class Genre(models.Model):
     )
 
     class Meta:
-        verbose_name = "Жанр"
-        verbose_name_plural = "Жанры"
+        verbose_name = 'Жанр'
+        verbose_name_plural = 'Жанры'
 
     def __str__(self) -> str:
         return self.name
@@ -162,32 +162,35 @@ class Title(models.Model):
     """Модель произведения."""
 
     name = models.CharField(
-        "Название",
+        'Название',
         max_length=256,
     )
     year = models.IntegerField(
-        "Год издания",
+        'Год издания',
     )
 
-    description = models.TextField("Описание", default="", blank=True)
+    description = models.TextField('Описание', default='', blank=True)
 
     category = models.ForeignKey(
         Category,
-        on_delete=models.CASCADE,
-        related_name="title_category",
-        verbose_name="Категория",
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name='title_category',
+        verbose_name='Категория',
     )
 
     genre = models.ManyToManyField(
         Genre,
-        related_name="title_genre",
-        through="TitleGenre",
-        verbose_name="Жанры",
+        # on_delete=models.SET_NULL,
+        null=True,
+        related_name='title_genre',
+        through='TitleGenre',
+        verbose_name='Жанры',
     )
 
     class Meta:
-        verbose_name = "Произведение"
-        verbose_name_plural = "Произведения"
+        verbose_name = 'Произведение'
+        verbose_name_plural = 'Произведения'
 
     def __str__(self):
         return self.name
@@ -204,12 +207,12 @@ class TitleGenre(models.Model):
     )
 
     class Meta:
-        db_table = "reviews_title_genre"
-        # unique_together = ["title_id", "genre_id"]
+        db_table = 'reviews_title_genre'
+        # unique_together = ['title_id', 'genre_id']
 
     constraints = [
         models.UniqueConstraint(
-            fields=("title", "genre"),
-            name="unique_title_genre",
+            fields=('title', 'genre'),
+            name='unique_title_genre',
         ),
     ]

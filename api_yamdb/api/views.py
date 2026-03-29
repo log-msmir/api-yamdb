@@ -10,8 +10,11 @@ from rest_framework.views import APIView
 from reviews.models import (Category, Comments, CustomUser, Genre, Review,
                             Title, TitleGenre)
 
-from .pagination import TitleLimitOffsetPagination
-from .permissions import IsAdmin, IsAdminOrReadOnly, IsAuthorOrModeratorOrAdmin
+from .filters import CategoryFilter, GenreFilter
+from .pagination import MyPageNumberPagination
+from .permissions import (IsAdmin, IsAdminOrReadOnly, IsAdminOrReadOnly2, 
+                          IsModeratorOrAdminOrReadOnly,
+                          IsModeratorOrAdminOrReadOnly2)
 from .serializers import (AdminUserProfileSerializer, CategorySerializer,
                           CommentSerializers, CustomTokenObtainSerializer,
                           GenreSerializer, ReviewSerializer,
@@ -27,14 +30,14 @@ class UserRegistrationAPIView(APIView):
         serializer.is_valid(raise_exception=True)
         serializer_data = serializer.save()
         send_mail(
-            subject="Подтвердите регистрацию",
+            subject='Подтвердите регистрацию',
             message=(
-                f"Дорогой, {serializer_data['username']}!\n\n"
-                "Ваш код подтверждения:"
-                f"{serializer_data.pop('confirmation_code')}"
+                f'Дорогой, {serializer_data['username']}!\n\n'
+                'Ваш код подтверждения:'
+                f'{serializer_data.pop('confirmation_code')}'
             ),
             from_email=settings.EMAIL_HOST_USER,  # TODO изменить на актуальный
-            recipient_list=[serializer_data["email"]],
+            recipient_list=[serializer_data['email']],
         )
         return Response(serializer_data)
 
@@ -56,13 +59,13 @@ class ReviewViewSet(viewsets.ModelViewSet):
     """ViewSet для управления отзывами."""
 
     serializer_class = ReviewSerializer
-    permission_classes = (IsAuthorOrModeratorOrAdmin,)
+    permission_classes = (IsModeratorOrAdminOrReadOnly,)
 
     def get_queryset(self):
-        return Review.objects.filter(title=self.kwargs.get("title_id"))
+        return Review.objects.filter(title=self.kwargs.get('title_id'))
 
     def perform_create(self, serializer):
-        title_id = self.kwargs.get("title_id")
+        title_id = self.kwargs.get('title_id')
         serializer.save(author=self.request.user, title=title_id)
 
 
@@ -70,17 +73,17 @@ class CommentViewSet(viewsets.ModelViewSet):
     """ViewSet для работы с комментариями."""
 
     serializer_class = CommentSerializers
-    permission_classes = (IsAuthorOrModeratorOrAdmin,)
+    permission_classes = (IsModeratorOrAdminOrReadOnly,)
 
     def get_review(self):
         return get_object_or_404(
             Review,
-            id=self.kwargs.get("review_id"),
-            title=self.kwargs.get("title_id"),
+            id=self.kwargs.get('review_id'),
+            title=self.kwargs.get('title_id'),
         )
 
     def get_queryset(self):
-        return Comments.objects.filter(review_id=self.kwargs.get("review_id"))
+        return Comments.objects.filter(review_id=self.kwargs.get('review_id'))
 
     def perform_create(self, serializer):
         serializer.save(author=self.request.user, review=self.get_review())
@@ -110,19 +113,8 @@ class UserAdministrationViewSet(viewsets.ModelViewSet):
     queryset = CustomUser.objects.all()
     serializer_class = AdminUserProfileSerializer
     permission_classes = (IsAdmin,)
-    lookup_field = "username"
+    lookup_field = 'username'
 
-
-class CategoryViewSet(viewsets.ModelViewSet):
-    """ViewSet для работы с категориями."""
-
-    queryset = Category.objects.all()
-    serializer_class = CategorySerializer
-    # pagination_class = TitleLimitOffsetPagination
-    # permission_classes = (IsAuthorOrModeratorOrAdmin, )
-    permission_classes = (IsAdminOrReadOnly, )
-    filter_backends = (DjangoFilterBackend, filters.SearchFilter)
-    filterset_fields = ("name",)
 
 
 class TitleViewSet(viewsets.ModelViewSet):
@@ -131,15 +123,41 @@ class TitleViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         return (
             Title.objects
-            .select_related("category")
-            .prefetch_related("genre")
-            .annotate(rating=Avg("reviews__score"))
+            .select_related('category')
+            .prefetch_related('genre')
+            .annotate(rating=Avg('reviews__score'))
         )
 
     serializer_class = TitleSerializer
+    pagination_class = MyPageNumberPagination
+    permission_classes = (IsAdminOrReadOnly, )
+    # filterset_class = TitleFilter
+    filter_backends = (DjangoFilterBackend, )
+    filterset_fields = {
+        'name': ['exact'],
+        'year': ['exact'],
+        'category': ['exact'],
+        'genre': ['exact'],
+    }
+    # filterset_fields = ('category__name', 'genre__name', 'name', 'year')
+    http_method_names = ('get', 'post', 'patch', 'delete')
+
+
+
+class CategoryViewSet(viewsets.ModelViewSet):
+    """ViewSet для работы с категориями."""
+
+    queryset = Category.objects.all()
+    serializer_class = CategorySerializer
+    # pagination_class = MyPageNumberPagination
+    permission_classes = (IsAdminOrReadOnly, )
     filter_backends = (DjangoFilterBackend, filters.SearchFilter)
-    filterset_fields = ("category", "genre", "name", "year")
-    http_method_names = ("get", "post", "patch", "delete")
+    search_fields = ('name', )
+    filterset_class = CategoryFilter
+    # filterset_fields = ('name',)
+    lookup_field = 'slug'
+    # lookup_field = 'slug'
+
 
 
 class GenreViewSet(viewsets.ModelViewSet):
@@ -147,18 +165,21 @@ class GenreViewSet(viewsets.ModelViewSet):
 
     queryset = Genre.objects.all()
     serializer_class = GenreSerializer
-    permission_classes = (IsAdminOrReadOnly, )
-    pagination_class = TitleLimitOffsetPagination
+    permission_classes = (IsAdminOrReadOnly2, )
+    # permission_classes = (IsModeratorOrAdminOrReadOnly2, )
+    # pagination_class = MyPageNumberPagination
     filter_backends = (DjangoFilterBackend, filters.SearchFilter)
-    filterset_fields = ("name",)
+    search_fields = ('name', )
+    filterset_class = GenreFilter
+    lookup_field = 'slug'
 
 
 class TitleGenreViewSet(viewsets.ModelViewSet):
     """ViewSet для работы с промеэуточными произведениями-жанрами."""
 
     queryset = TitleGenre.objects.prefetch_related(
-        "title",
+        'title',
     ).prefetch_related(
-        "genre",
+        'genre',
     )
     serializer_class = TitleGenreSerializer
