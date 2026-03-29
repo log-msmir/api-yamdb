@@ -117,7 +117,7 @@ REST_FRAMEWORK = {
         'rest_framework.renderers.JSONRenderer',
         'rest_framework.renderers.BrowsableAPIRenderer',
     ),
-    'PAGE_SIZE': 2
+    'PAGE_SIZE': 5
 }
 
 SIMPLE_JWT = {

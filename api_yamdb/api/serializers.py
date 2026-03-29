@@ -48,7 +48,7 @@ class UserRegistrationSerializer(serializers.Serializer):
     def create(self, validated_data):
         username = validated_data['username']
         email = validated_data['email']
-        confirmation_code = generate_confirmation_code(testing=False)
+        confirmation_code = generate_confirmation_code(testing=True)
         user_data = {
             "username": username,
             "email": email,

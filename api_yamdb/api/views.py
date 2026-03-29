@@ -62,7 +62,9 @@ class ReviewViewSet(viewsets.ModelViewSet):
     permission_classes = (IsModeratorOrAdminOrReadOnly,)
 
     def get_queryset(self):
-        return Review.objects.filter(title=self.kwargs.get("title_id"))
+        return Review.objects.filter(
+            title=self.kwargs.get("title_id")
+        )
 
     def perform_create(self, serializer):
         title_id = self.kwargs.get("title_id")
@@ -83,7 +85,10 @@ class CommentViewSet(viewsets.ModelViewSet):
         )
 
     def get_queryset(self):
-        return Comments.objects.filter(review_id=self.kwargs.get("review_id"))
+        return Comments.objects.filter(
+            review_id=self.kwargs.get("review_id"),
+            review__title=self.kwargs.get("title_id")
+        )
 
     def perform_create(self, serializer):
         serializer.save(author=self.request.user, review=self.get_review())
@@ -141,6 +146,17 @@ class TitleViewSet(viewsets.ModelViewSet):
             .prefetch_related('genre')
             .annotate(rating=Avg('reviews__score'))
         )
+
+    def create(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        self.perform_create(serializer)
+        headers = self.get_success_headers(serializer.data)
+
+        read_serializer = TitleReadSerializer(serializer.instance).data
+        read_serializer['rating'] = 0
+
+        return Response(read_serializer, status=status.HTTP_201_CREATED, headers=headers)
 
 
 class CategoryViewSet(ListCreateDestroyMixin):
