@@ -1,14 +1,14 @@
-from rest_framework import serializers
-from django.core.cache import cache
 from django.conf import settings
-from rest_framework_simplejwt.tokens import RefreshToken
 from django.core.cache import cache
+from django.db import IntegrityError
 from django.db.models import Avg
+from rest_framework import serializers
+from rest_framework_simplejwt.tokens import RefreshToken
+from reviews.models import (
+    Category, Comments, CustomUser, Genre, Review, Title, TitleGenre
+)
 
 from .utils import generate_confirmation_code
-from reviews.models import (
-    Category, Comments, CustomUser, Genre, Review, Title, TitleGenre,
-)
 
 
 class UserRegistrationSerializer(serializers.Serializer):
@@ -183,4 +183,3 @@ class TitleWriteSerializer(TitleReadSerializer):
                 'Поле является обязательным для заполнения'
             )
         return value
-
