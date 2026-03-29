@@ -164,9 +164,11 @@ class GenreViewSet(viewsets.ModelViewSet):
     permission_classes = (IsAdminOrReadOnly, )
     # pagination_class = MyPageNumberPagination
     filter_backends = (DjangoFilterBackend, filters.SearchFilter)
+    # filter_backends = (DjangoFilterBackend, filters.SearchFilter)
     search_fields = ('name', )
     filterset_class = GenreFilter
     lookup_field = 'slug'
+    # filterset_fields = ['name'],
 
 
 class TitleGenreViewSet(viewsets.ModelViewSet):

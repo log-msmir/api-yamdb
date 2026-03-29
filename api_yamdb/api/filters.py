@@ -13,11 +13,6 @@ class CategoryFilter(filters.FilterSet):
         field_name='name',
         to_field_name='name',
     )
-    class Meta:
-        model = Category
-        fields = {
-            'name':['exact', 'icontains'],
-            }
 
 
 class GenreFilter(filters.FilterSet):
@@ -28,10 +23,4 @@ class GenreFilter(filters.FilterSet):
     genre = filters.ModelMultipleChoiceFilter(
         queryset=Genre.objects.all(),
         field_name='name',
-        to_field_name='name',
     )
-    class Meta:
-        model = Genre
-        fields = {
-            'name':['exact', 'icontains'],
-            }
