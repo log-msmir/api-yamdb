@@ -8,7 +8,7 @@
 Добавлять отзывы, комментарии и ставить оценки могут только аутентифицированные пользователи.
 
 ## Техническое описание проекта YaMDb
-К проекту по адресу `/redoc/` подключена документация API YaMDb.
+К проекту по адресу `http://127.0.0.1:8000/redoc/` подключена документация API YaMDb.
 
 ### Ресурсы API YaMDb
 + Ресурс auth: аутентификация.
@@ -61,7 +61,7 @@ python -m venv venv
     source venv/bin/activate
     ```
 
-* Если у вас windows
+* Если у вас Windows
 
     ```
     source venv/scripts/activate
@@ -69,13 +69,13 @@ python -m venv venv
 
 Установить зависимости из файла requirements.txt:
 ```
-python3 -m pip install --upgrade pip
+python -m pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
 Выполнить миграции:
 ```
-python3 manage.py migrate
+python manage.py migrate
 ```
 
 Импортировать csv файлы в базу данных:
@@ -85,10 +85,65 @@ python manage.py import_csv
 
 Запустить проект:
 ```
-python3 manage.py runserver
+python manage.py runserver
 ```
 
+* Эндпоинты:
+    
+    * Регистрация нового пользователя
+        ```
+        /api/v1/auth/signup/
+        ```
+    * Получение JWT-токена
+        ```
+        /api/v1/auth/token/
+        ```
+    * Получение списка всех категорий
+        ```
+        /api/v1/categories/
+        ```
+    * Добавление новой категории
+        ```
+        /api/v1/categories/
+        ```
+    * Получение списка всех жанров
+        ```
+        /api/v1/genres/
+        ```
+    * Добавление жанра
+        ```
+        /api/v1/genres/
+        ```
+    * Получение списка всех произведений
+        ```
+        /api/v1/titles/
+        ```
+    * Добавление произведения
+        ```
+        /api/v1/titles/
+        ```
+    * Получение списка всех отзывов
+        ```
+        /api/v1/titles/{title_id}/reviews/
+        ```
+    * Добавление нового отзыва
+        ```
+        /api/v1/titles/{title_id}/reviews/
+        ```
+    * Получение списка всех комментариев к отзыву
+        ```
+        /api/v1/titles/{title_id}/reviews/{review_id}/comments/
+        ```
+    * Добавление комментария к отзыву
+        ```
+        /api/v1/titles/{title_id}/reviews/{review_id}/comments/
+        ```
+    * Получение списка всех пользователей
+        ```
+        /api/v1/users/
+        ```
+
 # Авторы
-+ **Михаил Смирнов**
-+ **Сергей Левицкий**
-+ **Игорь Козыренко**
++ **Михаил Смирнов** [log-msmir](https://github.com/log-msmir)
++ **Сергей Левицкий** [Greylenskiy](https://github.com/Greylenskiy)
++ **Игорь Козыренко** [mmorgue1](https://github.com/mmorgue1)
