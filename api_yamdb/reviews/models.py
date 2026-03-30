@@ -106,25 +106,31 @@ class Review(models.Model):
         ]
 
     def __str__(self):
-        return self.title[:25]
+        return self.text[:25]
 
 
 class Comments(models.Model):
     """Модель комментариев."""
 
     review = models.ForeignKey(
-        Review, on_delete=models.CASCADE, related_name='comments'
+        Review, on_delete=models.CASCADE, related_name='comments',
+        verbose_name='Отзыв'
     )
     author = models.ForeignKey(
-        CustomUser, on_delete=models.CASCADE, related_name='comments'
+        CustomUser, on_delete=models.CASCADE, related_name='comments',
+        verbose_name='Автор'
     )
-    text = models.TextField()
-    pub_date = models.DateTimeField(auto_now_add=True)
+    text = models.TextField(verbose_name='Текст')
+    pub_date = models.DateTimeField(
+        auto_now_add=True, verbose_name='Дата публикации')
 
     class Meta:
         ordering = ('pub_date',)
         verbose_name = 'Комментарий'
         verbose_name_plural = 'Комментарии'
+
+    def __str__(self):
+        return f'№ {self.pk}. Комментарий - {self.author}'
 
 
 class Category(models.Model):
@@ -219,3 +225,6 @@ class TitleGenre(models.Model):
             name='unique_title_genre',
         ),
     ]
+
+    def __str__(self):
+        return ''

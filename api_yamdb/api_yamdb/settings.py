@@ -135,3 +135,5 @@ if 'test' in sys.argv:
             'LOCATION': 'test-cache',
         }
     }
+
+ADMIN_METHODS = ('get', 'post', 'patch', 'delete')
