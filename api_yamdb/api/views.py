@@ -92,7 +92,7 @@ class CommentViewSet(viewsets.ModelViewSet):
         return Comments.objects.filter(
             review=self.get_review(),
             review__title=get_object_or_404(
-                Title, pk=self.kwargs.get("title_id")
+                Title, pk=self.kwargs.get('title_id')
             )
         )
 
