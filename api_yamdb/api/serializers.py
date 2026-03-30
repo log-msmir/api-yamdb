@@ -1,5 +1,6 @@
 from django.conf import settings
 from django.core.cache import cache
+from django.shortcuts import get_object_or_404
 from rest_framework import serializers
 from rest_framework_simplejwt.tokens import RefreshToken
 
@@ -93,18 +94,36 @@ class CustomTokenObtainSerializer(serializers.Serializer):
 class ReviewSerializer(serializers.ModelSerializer):
     """Сериализатор для модели Review."""
 
-    author = serializers.StringRelatedField(read_only=True)
+    author = serializers.SlugRelatedField(
+        slug_field='username', read_only=True, required=False
+    )
 
     class Meta:
         model = Review
-        fields = ("id", "text", "author", "score", "pub_date")
+        fields = ('id', 'text', 'author', 'score', 'pub_date')
         read_only_fields = ("pub_date",)
+
+    def validate(self, attrs):
+        request = self.context.get('request')
+        if request.method == 'POST':
+            view = self.context.get('view')
+            if view:
+                title = get_object_or_404(Title, pk=view.kwargs['title_id'])
+                review = Review.objects.filter(
+                    author=request.user, title=title
+                )
+                if review.exists():
+                    raise serializers.ValidationError('Отзыв уже был оставлен')
+
+        return attrs
 
 
 class CommentSerializers(serializers.ModelSerializer):
     """Сериализатор для модели Comments."""
 
-    author = serializers.StringRelatedField(read_only=True)
+    author = serializers.SlugRelatedField(
+        slug_field='username', read_only=True
+    )
 
     class Meta:
         model = Comments
@@ -156,12 +175,12 @@ class TitleReadSerializer(serializers.ModelSerializer):
 
     category = CategorySerializer()
     genre = GenreSerializer(many=True)
-    rating = serializers.IntegerField(read_only=True)
+    rating = serializers.IntegerField(read_only=True, default=0)
 
     class Meta:
         model = Title
         fields = (
-            'id', 'name', 'rating', 'year', 'description', 'genre', 'category'
+            'id', 'name', 'year', 'rating', 'description', 'genre', 'category'
         )
 
 

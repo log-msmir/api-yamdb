@@ -76,13 +76,13 @@ class Review(models.Model):
     author = models.ForeignKey(
         CustomUser,
         on_delete=models.CASCADE,
-        related_name="reviews",
+        related_name="reviews_by_author",
         verbose_name="Пользователь",
     )
     title = models.ForeignKey(
         "Title",
-        verbose_name="ID произведения",
-        related_name="reviews",
+        verbose_name="Произведение",
+        related_name="reviews_by_title",
         on_delete=models.CASCADE,
     )
 
@@ -173,7 +173,7 @@ class Title(models.Model):
         verbose_name='Год издания', validators=(validate_year,)
     )
     description = models.TextField(
-        verbose_name='Описание', null=True, blank=True
+        verbose_name='Описание', blank=True, default=''
     )
 
     category = models.ForeignKey(

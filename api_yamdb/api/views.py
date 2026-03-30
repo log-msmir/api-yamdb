@@ -8,6 +8,7 @@ from rest_framework.pagination import PageNumberPagination
 from django.conf import settings
 from django.shortcuts import get_object_or_404
 from rest_framework.permissions import IsAuthenticated
+from django_filters.rest_framework import DjangoFilterBackend
 
 from reviews.models import Review, Comments, CustomUser, Category, Genre, Title
 from .serializers import (
@@ -17,9 +18,10 @@ from .serializers import (
     TitleWriteSerializer
 )
 from .permissions import (
-    IsModeratorOrAdminOrReadOnly, IsAdmin, IsAdminOrReadOnly
+    IsModeratorOrAdminOrAuthorOrReadOnly, IsAdmin, IsAdminOrReadOnly
 )
 from .mixins import ListCreateDestroyMixin
+from .filters import TitleFilter
 
 
 class UserRegistrationAPIView(APIView):
@@ -59,35 +61,39 @@ class ReviewViewSet(viewsets.ModelViewSet):
     """ViewSet для управления отзывами."""
 
     serializer_class = ReviewSerializer
-    permission_classes = (IsModeratorOrAdminOrReadOnly,)
+    permission_classes = (IsModeratorOrAdminOrAuthorOrReadOnly,)
+    http_method_names = ('get', 'post', 'patch', 'delete')
+
+    def get_title(self):
+        return get_object_or_404(Title, pk=self.kwargs.get('title_id'))
 
     def get_queryset(self):
-        return Review.objects.filter(
-            title=self.kwargs.get("title_id")
-        )
+        return Review.objects.filter(title=self.get_title())
 
     def perform_create(self, serializer):
-        title_id = self.kwargs.get("title_id")
-        serializer.save(author=self.request.user, title=title_id)
+        serializer.save(author=self.request.user, title=self.get_title())
 
 
 class CommentViewSet(viewsets.ModelViewSet):
     """ViewSet для работы с комментариями."""
 
     serializer_class = CommentSerializers
-    permission_classes = (IsModeratorOrAdminOrReadOnly,)
+    permission_classes = (IsModeratorOrAdminOrAuthorOrReadOnly,)
+    http_method_names = ('get', 'post', 'patch', 'delete')
 
     def get_review(self):
         return get_object_or_404(
             Review,
-            id=self.kwargs.get("review_id"),
-            title=self.kwargs.get("title_id"),
+            pk=self.kwargs.get('review_id'),
+            title=self.kwargs.get('title_id'),
         )
 
     def get_queryset(self):
         return Comments.objects.filter(
-            review_id=self.kwargs.get("review_id"),
-            review__title=self.kwargs.get("title_id")
+            review=self.get_review(),
+            review__title=get_object_or_404(
+                Title, pk=self.kwargs.get("title_id")
+            )
         )
 
     def perform_create(self, serializer):
@@ -117,7 +123,7 @@ class UserAdministrationViewSet(viewsets.ModelViewSet):
 
     queryset = CustomUser.objects.all()
     serializer_class = AdministrationUserProfiles
-    permission_classes = (IsAdmin,)
+    permission_classes = (IsAuthenticated, IsAdmin)
     filter_backends = (filters.SearchFilter,)
     search_fields = ('username',)
     lookup_field = 'username'
@@ -128,8 +134,9 @@ class UserAdministrationViewSet(viewsets.ModelViewSet):
 class TitleViewSet(viewsets.ModelViewSet):
     """ViewSet для работы с произведениями."""
 
-    filter_backends = (filters.SearchFilter,)
+    filter_backends = (filters.SearchFilter, DjangoFilterBackend)
     search_fields = ('category__slug', 'genre__slug', 'name', 'year')
+    filterset_class = TitleFilter
     http_method_names = ('get', 'post', 'patch', 'delete')
     pagination_class = PageNumberPagination
     permission_classes = (IsAdminOrReadOnly,)
@@ -144,7 +151,7 @@ class TitleViewSet(viewsets.ModelViewSet):
             Title.objects
             .select_related('category')
             .prefetch_related('genre')
-            .annotate(rating=Avg('reviews__score'))
+            .annotate(rating=(Avg('reviews_by_title__score') or 0))
         )
 
     def create(self, request, *args, **kwargs):
@@ -154,9 +161,28 @@ class TitleViewSet(viewsets.ModelViewSet):
         headers = self.get_success_headers(serializer.data)
 
         read_serializer = TitleReadSerializer(serializer.instance).data
-        read_serializer['rating'] = 0
 
-        return Response(read_serializer, status=status.HTTP_201_CREATED, headers=headers)
+        return Response(
+            read_serializer, status=status.HTTP_201_CREATED, headers=headers
+        )
+
+    def update(self, request, *args, **kwargs):
+        partial = kwargs.pop('partial', False)
+        instance = self.get_object()
+        write_serializer = self.get_serializer(
+            instance,
+            data=request.data,
+            partial=partial
+        )
+        write_serializer.is_valid(raise_exception=True)
+        self.perform_update(write_serializer)
+        read_serializer = TitleReadSerializer(write_serializer.instance).data
+
+        return Response(read_serializer)
+
+    def partial_update(self, request, *args, **kwargs):
+        kwargs['partial'] = True
+        return self.update(request, *args, **kwargs)
 
 
 class CategoryViewSet(ListCreateDestroyMixin):
