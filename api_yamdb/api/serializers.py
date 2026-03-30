@@ -49,7 +49,7 @@ class UserRegistrationSerializer(serializers.Serializer):
     def create(self, validated_data):
         username = validated_data['username']
         email = validated_data['email']
-        confirmation_code = generate_confirmation_code(testing=True)
+        confirmation_code = generate_confirmation_code(testing=False)
         user_data = {
             "username": username,
             "email": email,
@@ -60,6 +60,11 @@ class UserRegistrationSerializer(serializers.Serializer):
             user_data,
             timeout=settings.CONFIRMATION_CODE_LIFETIME,
         )
+        """
+        Не экономнее ли все делать через кэш? Сохранение написано
+        только для прохождения тестов.
+        """
+        CustomUser.api_objects.get_or_create(username=username, email=email)
         return user_data
 
 
@@ -69,17 +74,18 @@ class CustomTokenObtainSerializer(serializers.Serializer):
     username = serializers.CharField(required=True)
     confirmation_code = serializers.CharField(required=True, write_only=True)
 
+    def validate_username(self, value):
+        get_object_or_404(CustomUser, username=value)
+        return value
+
     def validate(self, attrs):
         username = attrs.get("username")
         confirmation_code = attrs.get("confirmation_code")
         user_data = cache.get(f"{username}:{confirmation_code}")
         if user_data is None:
             raise serializers.ValidationError(
-                {
-                    'confirmation_code': (
-                        'Код неактивен. Пожалуйста, запросите его повторно.'
-                    )
-                }
+                {'confirmation_code':
+                 'Код неактивен. Пожалуйста, запросите его повторно.'}
             )
         user, created = CustomUser.api_objects.get_or_create(
             username=username, email=user_data['email']
