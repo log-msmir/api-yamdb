@@ -35,7 +35,7 @@ class UserRegistrationAPIView(APIView):
             subject="Подтвердите регистрацию",
             message=(
                 f"Дорогой, {serializer_data['username']}!\n\n"
-                "Ваш код подтверждения:"
+                "Ваш код подтверждения: "
                 f"{serializer_data.pop('confirmation_code')}"
             ),
             from_email=settings.EMAIL_HOST_USER,
