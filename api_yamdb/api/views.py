@@ -38,7 +38,7 @@ class UserRegistrationAPIView(APIView):
                 "Ваш код подтверждения:"
                 f"{serializer_data.pop('confirmation_code')}"
             ),
-            from_email=settings.EMAIL_HOST_USER,  # TODO изменить на актуальный
+            from_email=settings.EMAIL_HOST_USER,
             recipient_list=[serializer_data["email"]],
         )
         return Response(serializer_data)
