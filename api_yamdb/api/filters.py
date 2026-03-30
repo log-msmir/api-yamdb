@@ -4,7 +4,7 @@ from reviews.models import Title
 
 
 class TitleFilter(rest_framework.FilterSet):
-    """Фильтр для произведений."""
+    """Кастомный фильтр для произведений."""
 
     category = django_filters.CharFilter(
         field_name='category__slug',

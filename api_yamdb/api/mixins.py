@@ -8,6 +8,8 @@ class ListCreateDestroyMixin(
     mixins.ListModelMixin, mixins.CreateModelMixin, mixins.DestroyModelMixin,
     viewsets.GenericViewSet,
 ):
+    """Миксин для операций: чтения (список), создания и удаления."""
+
     pagination_class = PageNumberPagination
     permission_classes = (IsAdminOrReadOnly, )
     filter_backends = (filters.SearchFilter,)

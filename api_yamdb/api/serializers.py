@@ -51,12 +51,12 @@ class UserRegistrationSerializer(serializers.Serializer):
         email = validated_data['email']
         confirmation_code = generate_confirmation_code(testing=False)
         user_data = {
-            "username": username,
-            "email": email,
-            "confirmation_code": confirmation_code,
+            'username': username,
+            'email': email,
+            'confirmation_code': confirmation_code,
         }
         cache.set(
-            f"{username}:{confirmation_code}",
+            f'{username}:{confirmation_code}',
             user_data,
             timeout=settings.CONFIRMATION_CODE_LIFETIME,
         )
@@ -79,9 +79,9 @@ class CustomTokenObtainSerializer(serializers.Serializer):
         return value
 
     def validate(self, attrs):
-        username = attrs.get("username")
-        confirmation_code = attrs.get("confirmation_code")
-        user_data = cache.get(f"{username}:{confirmation_code}")
+        username = attrs.get('username')
+        confirmation_code = attrs.get('confirmation_code')
+        user_data = cache.get(f'{username}:{confirmation_code}')
         if user_data is None:
             raise serializers.ValidationError(
                 {'confirmation_code':
@@ -93,7 +93,7 @@ class CustomTokenObtainSerializer(serializers.Serializer):
         cache.delete(f'{username}:{confirmation_code}')
         token = RefreshToken.for_user(user)
         return {
-            "token": str(token.access_token),
+            'token': str(token.access_token),
         }
 
 
@@ -107,7 +107,7 @@ class ReviewSerializer(serializers.ModelSerializer):
     class Meta:
         model = Review
         fields = ('id', 'text', 'author', 'score', 'pub_date')
-        read_only_fields = ("pub_date",)
+        read_only_fields = ('pub_date',)
 
     def validate(self, attrs):
         request = self.context.get('request')
@@ -133,8 +133,8 @@ class CommentSerializers(serializers.ModelSerializer):
 
     class Meta:
         model = Comments
-        fields = ("id", "text", "author", "pub_date")
-        read_only_fields = ("pub_date",)
+        fields = ('id', 'text', 'author', 'pub_date')
+        read_only_fields = ('pub_date',)
 
 
 class UserProfileSerializer(serializers.ModelSerializer):
@@ -177,7 +177,7 @@ class GenreSerializer(serializers.ModelSerializer):
 
 
 class TitleReadSerializer(serializers.ModelSerializer):
-    """Сериализатор для произведения."""
+    """Сериализатор для чтения произведения."""
 
     category = CategorySerializer()
     genre = GenreSerializer(many=True)
@@ -191,6 +191,8 @@ class TitleReadSerializer(serializers.ModelSerializer):
 
 
 class TitleWriteSerializer(TitleReadSerializer):
+    """Сериализатор для записи произведения."""
+
     category = serializers.SlugRelatedField(
         queryset=Category.objects.all(), slug_field='slug'
     )

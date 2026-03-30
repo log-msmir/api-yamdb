@@ -13,5 +13,5 @@ def generate_confirmation_code(
     """
 
     chars = string.ascii_letters + string.digits
-    return ("0" if testing else
+    return ('0' if testing else
             ''.join(secrets.choice(chars) for _ in range(max_length)))
