@@ -52,9 +52,20 @@ git clone https://github.com/log-msmir/api_yamdb
 
 Cоздать и активировать виртуальное окружение:
 ```
-source venv/Scripts/activate
 python -m venv venv
 ```
+
+* Если у вас Linux/macOS
+
+    ```
+    source venv/bin/activate
+    ```
+
+* Если у вас windows
+
+    ```
+    source venv/scripts/activate
+    ```
 
 Установить зависимости из файла requirements.txt:
 ```
@@ -65,6 +76,11 @@ pip install -r requirements.txt
 Выполнить миграции:
 ```
 python3 manage.py migrate
+```
+
+Импортировать csv файлы в базу данных:
+```
+python manage.py import_csv
 ```
 
 Запустить проект:
