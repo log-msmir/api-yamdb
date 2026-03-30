@@ -62,7 +62,7 @@ class ReviewViewSet(viewsets.ModelViewSet):
 
     serializer_class = ReviewSerializer
     permission_classes = (IsModeratorOrAdminOrAuthorOrReadOnly,)
-    http_method_names = ('get', 'post', 'patch', 'delete')
+    http_method_names = settings.ADMIN_METHODS
 
     def get_title(self):
         return get_object_or_404(Title, pk=self.kwargs.get('title_id'))
@@ -79,7 +79,7 @@ class CommentViewSet(viewsets.ModelViewSet):
 
     serializer_class = CommentSerializers
     permission_classes = (IsModeratorOrAdminOrAuthorOrReadOnly,)
-    http_method_names = ('get', 'post', 'patch', 'delete')
+    http_method_names = settings.ADMIN_METHODS
 
     def get_review(self):
         return get_object_or_404(
@@ -128,7 +128,7 @@ class UserAdministrationViewSet(viewsets.ModelViewSet):
     search_fields = ('username',)
     lookup_field = 'username'
     pagination_class = PageNumberPagination
-    http_method_names = ('get', 'post', 'patch', 'delete')
+    http_method_names = settings.ADMIN_METHODS
 
 
 class TitleViewSet(viewsets.ModelViewSet):
@@ -137,7 +137,7 @@ class TitleViewSet(viewsets.ModelViewSet):
     filter_backends = (filters.SearchFilter, DjangoFilterBackend)
     search_fields = ('category__slug', 'genre__slug', 'name', 'year')
     filterset_class = TitleFilter
-    http_method_names = ('get', 'post', 'patch', 'delete')
+    http_method_names = settings.ADMIN_METHODS
     pagination_class = PageNumberPagination
     permission_classes = (IsAdminOrReadOnly,)
 
