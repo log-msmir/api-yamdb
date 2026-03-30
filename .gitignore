@@ -6,6 +6,9 @@ __pycache__/
 # C extensions
 *.so
 
+# Postman
+postman_collection/
+
 # Distribution / packaging
 .Python
 build/
