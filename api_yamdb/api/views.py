@@ -158,20 +158,20 @@ class TitleViewSet(viewsets.ModelViewSet):
         return (
             Title.objects.select_related('category')
             .prefetch_related('genre')
-            .annotate(rating=(Avg('reviews_by_title__score')))
             .annotate(rating=Avg('reviews_by_title__score'))
+            .order_by('name')
         )
 
 
 class CategoryViewSet(ListCreateDestroyMixin):
     """ViewSet для работы с категориями."""
 
-    queryset = Category.objects.all()
+    queryset = Category.objects.order_by('name')
     serializer_class = CategorySerializer
 
 
 class GenreViewSet(ListCreateDestroyMixin):
     """ViewSet для работы с жанрами."""
 
-    queryset = Genre.objects.all()
+    queryset = Genre.objects.order_by('name')
     serializer_class = GenreSerializer
