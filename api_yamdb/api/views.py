@@ -5,31 +5,31 @@ from django.shortcuts import get_object_or_404
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status, filters
-from rest_framework import viewsets, permissions
+from rest_framework_simplejwt.tokens import RefreshToken
+from rest_framework import filters, viewsets, permissions
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.permissions import IsAuthenticated
+from django.db.models import Avg
+from django.shortcuts import get_object_or_404
 from django_filters.rest_framework import DjangoFilterBackend
+from django.contrib.auth.tokens import default_token_generator
 
-from reviews.models import Review, Comments, CustomUser, Category, Genre, Title
+
+from reviews.models import Review, Comments, User, Category, Genre, Title
 from .serializers import (
-    UserRegistrationSerializer,
-    CustomTokenObtainSerializer,
-    ReviewSerializer,
-    CommentSerializers,
-    UserProfileSerializer,
-    AdministrationUserProfiles,
-    CategorySerializer,
-    GenreSerializer,
-    TitleReadSerializer,
-    TitleWriteSerializer,
+    UserRegistrationSerializer, TokenObtainSerializer, ReviewSerializer,
+    CommentSerializers, UserProfileSerializer, AdministrationUserProfiles,
+    CategorySerializer, GenreSerializer, TitleReadSerializer,
+    TitleWriteSerializer
 )
 from .permissions import (
     IsModeratorOrAdminOrAuthorOrReadOnly,
     IsAdmin,
     IsAdminOrReadOnly,
 )
-from .mixins import ListCreateDestroyMixin
+from .viewsets import ListCreateDestroyViewSet
 from .filters import TitleFilter
+from .utils import send_confirmation_code
 
 
 class UserRegistrationAPIView(APIView):
@@ -38,30 +38,35 @@ class UserRegistrationAPIView(APIView):
     def post(self, request):
         serializer = UserRegistrationSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        serializer_data = serializer.save()
-        send_mail(
-            subject="Подтвердите регистрацию",
-            message=(
-                f"Дорогой, {serializer_data['username']}!\n\n"
-                "Ваш код подтверждения: "
-                f"{serializer_data.pop('confirmation_code')}"
-            ),
-            from_email=settings.EMAIL_HOST_USER,
-            recipient_list=[serializer_data["email"]],
+        username = serializer.validated_data.get('username')
+        email = serializer.validated_data.get('email')
+        user, created = User.objects.get_or_create(
+            username=username, email=email
         )
-        return Response(serializer_data)
+        confirmation_code = default_token_generator.make_token(user)
+        send_confirmation_code(user, confirmation_code)
+        return Response(serializer.data, status=status.HTTP_200_OK)
 
 
-class CustomTokenObtainPairView(APIView):
+class TokenObtainPairView(APIView):
     """Представление для получения JWT токена."""
 
     def post(self, request):
-        serializer = CustomTokenObtainSerializer(data=request.data)
+        serializer = TokenObtainSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-
+        user = get_object_or_404(
+            User, username=serializer.validated_data['username']
+        )
+        conrirmation_code = serializer.validated_data['confirmation_code']
+        if default_token_generator.check_token(user, conrirmation_code):
+            user.save()
+            token = RefreshToken.for_user(user)
+            return {
+                'token': str(token.access_token),
+            }
         return Response(
-            serializer.validated_data,
-            status=status.HTTP_200_OK,
+            {'confirmation_code': 'Код подтверждения недействителен.'},
+            status=status.HTTP_400_BAD_REQUEST
         )
 
 
@@ -70,7 +75,7 @@ class ReviewViewSet(viewsets.ModelViewSet):
 
     serializer_class = ReviewSerializer
     permission_classes = (IsModeratorOrAdminOrAuthorOrReadOnly,)
-    http_method_names = settings.ADMIN_METHODS
+    http_method_names = ('get', 'post', 'patch', 'delete')
 
     def get_title(self):
         return get_object_or_404(Title, pk=self.kwargs.get('title_id'))
@@ -87,7 +92,7 @@ class CommentViewSet(viewsets.ModelViewSet):
 
     serializer_class = CommentSerializers
     permission_classes = (IsModeratorOrAdminOrAuthorOrReadOnly,)
-    http_method_names = settings.ADMIN_METHODS
+    http_method_names = ('get', 'post', 'patch', 'delete')
 
     def get_review(self):
         return get_object_or_404(
@@ -116,22 +121,22 @@ class UserProfileAPIView(APIView):
         serializer = UserProfileSerializer(
             request.user, data=request.data, partial=True
         )
-        if serializer.is_valid(raise_exception=True):
-            serializer.save()
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
         return Response(serializer.data)
 
 
 class UserAdministrationViewSet(viewsets.ModelViewSet):
     """ViewSet для управления пользователями."""
 
-    queryset = CustomUser.objects.all()
+    queryset = User.objects.all()
     serializer_class = AdministrationUserProfiles
     permission_classes = (IsAuthenticated, IsAdmin)
     filter_backends = (filters.SearchFilter,)
     search_fields = ('username',)
     lookup_field = 'username'
     pagination_class = PageNumberPagination
-    http_method_names = settings.ADMIN_METHODS
+    http_method_names = ('get', 'post', 'patch', 'delete')
 
 
 class TitleViewSet(viewsets.ModelViewSet):
@@ -140,7 +145,7 @@ class TitleViewSet(viewsets.ModelViewSet):
     filter_backends = (filters.SearchFilter, DjangoFilterBackend)
     search_fields = ('category__slug', 'genre__slug', 'name', 'year')
     filterset_class = TitleFilter
-    http_method_names = settings.ADMIN_METHODS
+    http_method_names = ('get', 'post', 'patch', 'delete')
     pagination_class = PageNumberPagination
     permission_classes = (IsAdminOrReadOnly,)
 
@@ -158,14 +163,14 @@ class TitleViewSet(viewsets.ModelViewSet):
         )
 
 
-class CategoryViewSet(ListCreateDestroyMixin):
+class CategoryViewSet(ListCreateDestroyViewSet):
     """ViewSet для работы с категориями."""
 
     queryset = Category.objects.order_by('name')
     serializer_class = CategorySerializer
 
 
-class GenreViewSet(ListCreateDestroyMixin):
+class GenreViewSet(ListCreateDestroyViewSet):
     """ViewSet для работы с жанрами."""
 
     queryset = Genre.objects.order_by('name')

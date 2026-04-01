@@ -1,5 +1,6 @@
 import django_filters
 from django_filters import rest_framework
+
 from reviews.models import Title
 
 
@@ -17,10 +18,6 @@ class TitleFilter(rest_framework.FilterSet):
     name = django_filters.CharFilter(
         field_name='name',
         lookup_expr='icontains',
-    )
-    year = django_filters.NumberFilter(
-        field_name='year',
-        lookup_expr='exact',
     )
 
     class Meta:

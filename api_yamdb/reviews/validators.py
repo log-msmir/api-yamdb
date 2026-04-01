@@ -1,10 +1,10 @@
 from django.core.exceptions import ValidationError
 from django.utils import timezone
 
-RESERVED_NAMES = ('admin', 'me', 'root')
+RESERVED_NAMES = ('me',)
 
 
-def validate_username(value):
+def username_not_in_reserved_names(value):
     """Проверяет запрещено ли использовать данное имя пользователя."""
 
     if value in RESERVED_NAMES:
@@ -13,7 +13,7 @@ def validate_username(value):
         )
 
 
-def validate_year(value):
+def year_not_in_the_future(value):
     """
     Проверяет год издания произведения. Если он в будущем - возвращает ошибку.
     """

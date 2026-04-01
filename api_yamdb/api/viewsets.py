@@ -4,7 +4,7 @@ from rest_framework.pagination import PageNumberPagination
 from .permissions import IsAdminOrReadOnly
 
 
-class ListCreateDestroyMixin(
+class ListCreateDestroyViewSet(
     mixins.ListModelMixin, mixins.CreateModelMixin, mixins.DestroyModelMixin,
     viewsets.GenericViewSet,
 ):

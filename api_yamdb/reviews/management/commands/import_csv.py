@@ -3,7 +3,7 @@ import csv
 from django.core.management.base import BaseCommand
 
 from reviews.models import (
-    CustomUser, Review, Comments, Title, Category, Genre, TitleGenre
+    User, Review, Comments, Title, Category, Genre, TitleGenre
 )
 
 
@@ -35,7 +35,7 @@ class Command(BaseCommand):
 
         with open(f'{path}/users.csv', encoding='utf-8') as f:
             for row in csv.DictReader(f):
-                CustomUser.objects.get_or_create(
+                User.objects.get_or_create(
                     id=row['id'],
                     defaults={
                         'username': row['username'],
