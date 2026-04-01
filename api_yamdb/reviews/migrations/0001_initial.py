@@ -79,6 +79,7 @@ class Migration(migrations.Migration):
                 ('score', models.PositiveSmallIntegerField(validators=[django.core.validators.MinValueValidator(1), django.core.validators.MaxValueValidator(10)], verbose_name='Оценка')),
                 ('pub_date', models.DateTimeField(auto_now_add=True, verbose_name='Дата публикации')),
                 ('author', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='reviews_by_author', to=settings.AUTH_USER_MODEL, verbose_name='Пользователь')),
+                ('author', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='reviews_by_author', to=settings.AUTH_USER_MODEL, verbose_name='Пользователь')),
             ],
             options={
                 'verbose_name': 'Отзыв',
@@ -89,6 +90,10 @@ class Migration(migrations.Migration):
             name='Comments',
             fields=[
                 ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
+                ('text', models.TextField(verbose_name='Текст')),
+                ('pub_date', models.DateTimeField(auto_now_add=True, verbose_name='Дата публикации')),
+                ('author', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='comments', to=settings.AUTH_USER_MODEL, verbose_name='Автор')),
+                ('review', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='comments', to='reviews.review', verbose_name='Отзыв')),
                 ('text', models.TextField(verbose_name='Текст')),
                 ('pub_date', models.DateTimeField(auto_now_add=True, verbose_name='Дата публикации')),
                 ('author', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='comments', to=settings.AUTH_USER_MODEL, verbose_name='Автор')),
@@ -108,6 +113,7 @@ class Migration(migrations.Migration):
                 ('year', models.PositiveIntegerField(validators=[reviews.validators.year_not_in_the_future], verbose_name='Год издания')),
                 ('description', models.TextField(blank=True, default='', verbose_name='Описание')),
                 ('category', models.ForeignKey(null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='titles_by_category', to='reviews.category', verbose_name='Категория')),
+                ('genre', models.ManyToManyField(related_name='titles_by_genre', to='reviews.genre', verbose_name='Жанры')),
             ],
             options={
                 'verbose_name': 'Произведение',
@@ -118,6 +124,7 @@ class Migration(migrations.Migration):
             model_name='review',
             name='title',
             field=models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='reviews_by_title', to='reviews.title', verbose_name='Произведение'),
+            field=models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='reviews_by_title', to='reviews.title', verbose_name='Произведение'),
         ),
         migrations.CreateModel(
             name='TitleGenre',
@@ -127,17 +134,8 @@ class Migration(migrations.Migration):
                 ('title', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to='reviews.title', verbose_name='Произведение')),
             ],
         ),
-        migrations.AddField(
-            model_name='title',
-            name='genre',
-            field=models.ManyToManyField(related_name='titles_by_genre', through='reviews.TitleGenre', to='reviews.genre', verbose_name='Жанры'),
-        ),
         migrations.AddConstraint(
             model_name='review',
             constraint=models.UniqueConstraint(fields=('author', 'title'), name='unique_user_title_temp'),
-        ),
-        migrations.AddConstraint(
-            model_name='title',
-            constraint=models.UniqueConstraint(fields=('name', 'year'), name='title_name_year'),
         ),
     ]

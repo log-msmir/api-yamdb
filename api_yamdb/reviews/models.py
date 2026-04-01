@@ -153,7 +153,7 @@ class Title(models.Model):
     """Модель произведения."""
 
     name = models.CharField(
-        verbose_name='Название', max_length=256
+        verbose_name='Название', max_length=256,
     )
     year = models.PositiveIntegerField(
         verbose_name='Год издания', validators=(year_not_in_the_future,)
@@ -173,18 +173,12 @@ class Title(models.Model):
     genre = models.ManyToManyField(
         Genre,
         related_name='titles_by_genre',
-        through='TitleGenre',
         verbose_name='Жанры',
     )
 
     class Meta:
         verbose_name = 'Произведение'
         verbose_name_plural = 'Произведения'
-        constraints = (
-            models.UniqueConstraint(
-                fields=('name', 'year'), name='title_name_year'
-            ),
-        )
 
     def __str__(self):
         return self.name
@@ -198,13 +192,6 @@ class TitleGenre(models.Model):
     genre = models.ForeignKey(
         Genre, on_delete=models.CASCADE, verbose_name='Жанр'
     )
-
-    constraints = [
-        models.UniqueConstraint(
-            fields=('title', 'genre'),
-            name='unique_title_genre',
-        ),
-    ]
 
     def __str__(self):
         return ''

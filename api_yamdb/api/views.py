@@ -1,3 +1,7 @@
+from django.conf import settings
+from django.core.mail import send_mail
+from django.db.models import Avg
+from django.shortcuts import get_object_or_404
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status, filters
@@ -19,7 +23,9 @@ from .serializers import (
     TitleWriteSerializer
 )
 from .permissions import (
-    IsModeratorOrAdminOrAuthorOrReadOnly, IsAdmin, IsAdminOrReadOnly
+    IsModeratorOrAdminOrAuthorOrReadOnly,
+    IsAdmin,
+    IsAdminOrReadOnly,
 )
 from .viewsets import ListCreateDestroyViewSet
 from .filters import TitleFilter
@@ -100,7 +106,7 @@ class CommentViewSet(viewsets.ModelViewSet):
             review=self.get_review(),
             review__title=get_object_or_404(
                 Title, pk=self.kwargs.get('title_id')
-            )
+            ),
         )
 
     def perform_create(self, serializer):
@@ -155,52 +161,22 @@ class TitleViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         return (
-            Title.objects
-            .select_related('category')
+            Title.objects.select_related('category')
             .prefetch_related('genre')
-            .annotate(rating=(Avg('reviews_by_title__score') or 0))
+            .annotate(rating=Avg('reviews_by_title__score'))
+            .order_by('name')
         )
-
-    def create(self, request, *args, **kwargs):
-        serializer = self.get_serializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-        self.perform_create(serializer)
-        headers = self.get_success_headers(serializer.data)
-
-        read_serializer = TitleReadSerializer(serializer.instance).data
-
-        return Response(
-            read_serializer, status=status.HTTP_201_CREATED, headers=headers
-        )
-
-    def update(self, request, *args, **kwargs):
-        partial = kwargs.pop('partial', False)
-        instance = self.get_object()
-        write_serializer = self.get_serializer(
-            instance,
-            data=request.data,
-            partial=partial
-        )
-        write_serializer.is_valid(raise_exception=True)
-        self.perform_update(write_serializer)
-        read_serializer = TitleReadSerializer(write_serializer.instance).data
-
-        return Response(read_serializer)
-
-    def partial_update(self, request, *args, **kwargs):
-        kwargs['partial'] = True
-        return self.update(request, *args, **kwargs)
 
 
 class CategoryViewSet(ListCreateDestroyViewSet):
     """ViewSet для работы с категориями."""
 
-    queryset = Category.objects.all()
+    queryset = Category.objects.order_by('name')
     serializer_class = CategorySerializer
 
 
 class GenreViewSet(ListCreateDestroyViewSet):
     """ViewSet для работы с жанрами."""
 
-    queryset = Genre.objects.all()
+    queryset = Genre.objects.order_by('name')
     serializer_class = GenreSerializer

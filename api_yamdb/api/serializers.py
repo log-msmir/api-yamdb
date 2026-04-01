@@ -140,7 +140,7 @@ class TitleReadSerializer(serializers.ModelSerializer):
 
     category = CategorySerializer()
     genre = GenreSerializer(many=True)
-    rating = serializers.IntegerField(read_only=True, default=0)
+    rating = serializers.IntegerField(read_only=True, default=None)
 
     class Meta:
         model = Title
@@ -149,22 +149,20 @@ class TitleReadSerializer(serializers.ModelSerializer):
         )
 
 
-class TitleWriteSerializer(TitleReadSerializer):
+class TitleWriteSerializer(serializers.ModelSerializer):
     """Сериализатор для записи произведения."""
 
     category = serializers.SlugRelatedField(
         queryset=Category.objects.all(), slug_field='slug'
     )
     genre = serializers.SlugRelatedField(
-        queryset=Genre.objects.all(), slug_field='slug', many=True
+        queryset=Genre.objects.all(), slug_field='slug', many=True,
+        allow_null=False, allow_empty=False,
     )
 
-    class Meta(TitleReadSerializer.Meta):
-        pass
 
-    def validate_genre(self, value):
-        if not value:
-            raise serializers.ValidationError(
-                'Поле является обязательным для заполнения'
-            )
-        return value
+    class Meta:
+        model = Title
+        fields = (
+            'id', 'name', 'year', 'description', 'genre', 'category'
+        )
