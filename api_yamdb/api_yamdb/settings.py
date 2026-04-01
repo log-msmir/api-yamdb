@@ -127,3 +127,6 @@ if 'test' in sys.argv:
     }
 
 ADMIN_METHODS = ('get', 'post', 'patch', 'delete')
+
+MIN_SCORE_VALUE = 1
+MAX_SCORE_VALUE = 10
