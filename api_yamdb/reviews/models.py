@@ -4,12 +4,7 @@ from django.core.validators import MinValueValidator, MaxValueValidator
 from django.contrib.auth.validators import UnicodeUsernameValidator
 from django.conf import settings
 
-<<<<<<< bugfix/Sereja
-from .validators import validate_username, validate_year
-from api_yamdb.settings import MIN_SCORE_VALUE, MAX_SCORE_VALUE
-=======
 from .validators import username_not_in_reserved_names, year_not_in_the_future
->>>>>>> develop
 
 
 class User(AbstractUser):
@@ -74,8 +69,8 @@ class Review(models.Model):
     text = models.TextField(verbose_name='Текст отзыва')
     score = models.PositiveSmallIntegerField(
         verbose_name='Оценка',
-        validators=[MinValueValidator(MIN_SCORE_VALUE),
-                    MaxValueValidator(MAX_SCORE_VALUE)],
+        validators=[MinValueValidator(settings.MIN_SCORE_VALUE),
+                    MaxValueValidator(settings.MAX_SCORE_VALUE)],
     )
     pub_date = models.DateTimeField(
         auto_now_add=True,
@@ -123,10 +118,11 @@ class Category(models.Model):
     """Модель категории."""
 
     name = models.CharField(
-        verbose_name='Категория', max_length=256
+        verbose_name='Категория', max_length=settings.MAX_LENGTH_CATEGORY_NAME
     )
     slug = models.SlugField(
-        verbose_name='Слаг', unique=True, max_length=50
+        verbose_name='Слаг', unique=True,
+        max_length=settings.MAX_LENGTH_CATEGORY_SLUG
     )
 
     class Meta:
@@ -141,10 +137,11 @@ class Genre(models.Model):
     """Модель жанра."""
 
     name = models.CharField(
-        verbose_name='Жанр', max_length=256
+        verbose_name='Жанр', max_length=settings.MAX_LENGTH_GENRE_NAME
     )
     slug = models.SlugField(
-        verbose_name='Слаг', unique=True, max_length=50
+        verbose_name='Слаг', unique=True,
+        max_length=settings.MAX_LENGTH_GENRE_SLUG
     )
 
     class Meta:
@@ -159,7 +156,7 @@ class Title(models.Model):
     """Модель произведения."""
 
     name = models.CharField(
-        verbose_name='Название', max_length=256,
+        verbose_name='Название', max_length=settings.MAX_LENGTH_TITLE_NAME,
     )
     year = models.PositiveIntegerField(
         verbose_name='Год издания', validators=(year_not_in_the_future,)
@@ -192,6 +189,7 @@ class Title(models.Model):
 
 class TitleGenre(models.Model):
     """Промежуточная таблица m2m: title & genre."""
+
     title = models.ForeignKey(
         Title, on_delete=models.CASCADE, verbose_name='Произведение'
     )

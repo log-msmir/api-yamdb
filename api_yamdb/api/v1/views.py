@@ -1,7 +1,7 @@
-from django.conf import settings
-from django.core.mail import send_mail
 from django.db.models import Avg
 from django.shortcuts import get_object_or_404
+from django_filters.rest_framework import DjangoFilterBackend
+from django.contrib.auth.tokens import default_token_generator
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status, filters
@@ -9,13 +9,8 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework import filters, viewsets, permissions
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.permissions import IsAuthenticated
-from django.db.models import Avg
-from django.shortcuts import get_object_or_404
-from django_filters.rest_framework import DjangoFilterBackend
-from django.contrib.auth.tokens import default_token_generator
 
-
-from reviews.models import Review, Comments, User, Category, Genre, Title
+from reviews.models import Review, User, Category, Genre, Title
 from .serializers import (
     UserRegistrationSerializer, TokenObtainSerializer, ReviewSerializer,
     CommentSerializers, UserProfileSerializer, AdministrationUserProfiles,
@@ -23,13 +18,11 @@ from .serializers import (
     TitleWriteSerializer
 )
 from .permissions import (
-    IsModeratorOrAdminOrAuthorOrReadOnly,
-    IsAdmin,
-    IsAdminOrReadOnly,
+    IsModeratorOrAdminOrAuthorOrReadOnly, IsAdmin, IsAdminOrReadOnly,
 )
 from .viewsets import ListCreateDestroyViewSet
 from .filters import TitleFilter
-from .utils import send_confirmation_code
+from api.utils import send_confirmation_code
 
 
 class UserRegistrationAPIView(APIView):
@@ -61,9 +54,9 @@ class TokenObtainPairView(APIView):
         if default_token_generator.check_token(user, conrirmation_code):
             user.save()
             token = RefreshToken.for_user(user)
-            return {
-                'token': str(token.access_token),
-            }
+            return Response({
+                'token': str(token.access_token)}, status=status.HTTP_200_OK
+            )
         return Response(
             {'confirmation_code': 'Код подтверждения недействителен.'},
             status=status.HTTP_400_BAD_REQUEST
