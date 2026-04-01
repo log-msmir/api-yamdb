@@ -107,16 +107,14 @@ class ReviewSerializer(serializers.ModelSerializer):
     class Meta:
         model = Review
         fields = ('id', 'text', 'author', 'score', 'pub_date')
-        read_only_fields = ('pub_date',)
 
     def validate(self, attrs):
         request = self.context.get('request')
         if request.method == 'POST':
             view = self.context.get('view')
             if view:
-                title = get_object_or_404(Title, pk=view.kwargs['title_id'])
                 review = Review.objects.filter(
-                    author=request.user, title=title
+                    author=request.user, title_id=view.kwargs['title_id']
                 )
                 if review.exists():
                     raise serializers.ValidationError('Отзыв уже был оставлен')
@@ -134,7 +132,6 @@ class CommentSerializers(serializers.ModelSerializer):
     class Meta:
         model = Comments
         fields = ('id', 'text', 'author', 'pub_date')
-        read_only_fields = ('pub_date',)
 
 
 class UserProfileSerializer(serializers.ModelSerializer):

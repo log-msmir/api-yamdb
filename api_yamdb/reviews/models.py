@@ -8,6 +8,9 @@ from django.core.validators import (
 
 from .validators import validate_username, validate_year
 
+MIN_SCORE_VALUE = 1
+MAX_SCORE_VALUE = 10
+
 
 class UserAPIManager(BaseUserManager):
     """Кастомный менеджер, без сохранения пароля."""
@@ -89,7 +92,7 @@ class Review(models.Model):
     text = models.TextField(verbose_name='Текст отзыва')
     score = models.PositiveSmallIntegerField(
         verbose_name='Оценка',
-        validators=[MinValueValidator(1), MaxValueValidator(10)],
+        validators=[MinValueValidator(MIN_SCORE_VALUE), MaxValueValidator(MAX_SCORE_VALUE)],
     )
     pub_date = models.DateTimeField(
         auto_now_add=True,
