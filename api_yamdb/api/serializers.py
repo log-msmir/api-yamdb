@@ -1,14 +1,12 @@
 from django.conf import settings
-from django.core.cache import cache
 from django.shortcuts import get_object_or_404
+from django.contrib.auth.validators import UnicodeUsernameValidator
 from rest_framework import serializers
-from rest_framework_simplejwt.tokens import RefreshToken
 
 from reviews.models import (
-    Category, Comments, CustomUser, Genre, Review, Title
+    Category, Comments, User, Genre, Review, Title
 )
-
-from .utils import generate_confirmation_code
+from reviews.validators import username_not_in_reserved_names
 
 
 class UserRegistrationSerializer(serializers.Serializer):
@@ -16,85 +14,47 @@ class UserRegistrationSerializer(serializers.Serializer):
 
     email = serializers.EmailField(
         required=True,
-        max_length=CustomUser._meta.get_field('email').max_length
+        max_length=settings.MAX_LENGTH_EMAIL
     )
     username = serializers.CharField(
         required=True,
-        max_length=CustomUser._meta.get_field('username').max_length,
-        validators=CustomUser._meta.get_field('username').validators,
+        max_length=settings.MAX_LENGTH_USERNAME,
+        validators=(
+            username_not_in_reserved_names, UnicodeUsernameValidator()
+        )
     )
 
     def validate(self, attrs):
-        username = attrs.get('username')
-        email = attrs.get('email')
-        user_by_username = CustomUser.objects.filter(username=username).first()
-        user_by_email = CustomUser.objects.filter(email=email).first()
-        if not user_by_username and user_by_email:
-            raise serializers.ValidationError(
-                {'email': 'Пользователь с такими данными уже существует'}
-            )
-        elif user_by_username and not user_by_email:
-            raise serializers.ValidationError(
-                {'username': 'Пользователь с таким данными уже существует.'}
-            )
-        elif (user_by_username and user_by_email
-              and user_by_username != user_by_email):
-            raise serializers.ValidationError(
-                {'username': 'Пользователь с таким данными уже существует',
-                 'email': 'Пользователь с такими данными уже существует'}
-            )
-
+        user_by_username = (
+            User.objects.filter(username=attrs.get('username')).first()
+        )
+        user_by_email = (
+            User.objects.filter(email=attrs.get('email')).first()
+        )
+        if user_by_username != user_by_email:
+            print(user_by_username, user_by_email)
+            errors = {}
+            if user_by_username is not None:
+                errors.update({'username': 'Имя пользователя занято.'})
+            if user_by_email is not None:
+                errors.update({'email': 'Данная почта уже используется.'})
+            raise serializers.ValidationError(errors)
         return attrs
 
-    def create(self, validated_data):
-        username = validated_data['username']
-        email = validated_data['email']
-        confirmation_code = generate_confirmation_code(testing=False)
-        user_data = {
-            'username': username,
-            'email': email,
-            'confirmation_code': confirmation_code,
-        }
-        cache.set(
-            f'{username}:{confirmation_code}',
-            user_data,
-            timeout=settings.CONFIRMATION_CODE_LIFETIME,
-        )
-        """
-        Не экономнее ли все делать через кэш? Сохранение написано
-        только для прохождения тестов.
-        """
-        CustomUser.api_objects.get_or_create(username=username, email=email)
-        return user_data
 
-
-class CustomTokenObtainSerializer(serializers.Serializer):
+class TokenObtainSerializer(serializers.Serializer):
     """Сериализатор для выдачи токенов."""
 
-    username = serializers.CharField(required=True)
-    confirmation_code = serializers.CharField(required=True, write_only=True)
-
-    def validate_username(self, value):
-        get_object_or_404(CustomUser, username=value)
-        return value
-
-    def validate(self, attrs):
-        username = attrs.get('username')
-        confirmation_code = attrs.get('confirmation_code')
-        user_data = cache.get(f'{username}:{confirmation_code}')
-        if user_data is None:
-            raise serializers.ValidationError(
-                {'confirmation_code':
-                 'Код неактивен. Пожалуйста, запросите его повторно.'}
-            )
-        user, created = CustomUser.api_objects.get_or_create(
-            username=username, email=user_data['email']
+    username = serializers.CharField(
+        max_length=settings.MAX_LENGTH_USERNAME,
+        required=True,
+        validators=(
+            username_not_in_reserved_names, UnicodeUsernameValidator
         )
-        cache.delete(f'{username}:{confirmation_code}')
-        token = RefreshToken.for_user(user)
-        return {
-            'token': str(token.access_token),
-        }
+    )
+    confirmation_code = serializers.CharField(
+        required=True, write_only=True
+    )
 
 
 class ReviewSerializer(serializers.ModelSerializer):
@@ -143,21 +103,20 @@ class UserProfileSerializer(serializers.ModelSerializer):
     role = serializers.CharField(read_only=True)
 
     class Meta:
-        model = CustomUser
+        model = User
         fields = (
             'username', 'email', 'first_name', 'last_name', 'bio', 'role'
         )
 
 
-class AdministrationUserProfiles(UserProfileSerializer):
+class AdministrationUserProfiles(serializers.ModelSerializer):
     """Сериализатор данных пользователей для администраторов."""
 
-    role = serializers.ChoiceField(
-        choices=CustomUser.Role.choices, required=False
-    )
-
-    class Meta(UserProfileSerializer.Meta):
-        pass
+    class Meta:
+        model = User
+        fields = (
+            'username', 'email', 'first_name', 'last_name', 'bio', 'role'
+        )
 
 
 class CategorySerializer(serializers.ModelSerializer):

@@ -1,7 +1,7 @@
 from django.contrib import admin
 
 from .models import (
-    Category, Genre, Title, TitleGenre, CustomUser, Review, Comments
+    Category, Genre, Title, TitleGenre, User, Review, Comments
 )
 
 
@@ -34,8 +34,8 @@ class GenreAdmin(admin.ModelAdmin):
         verbose_name_plural = 'Жанры'
 
 
-@admin.register(CustomUser)
-class CustomUserAdmin(admin.ModelAdmin):
+@admin.register(User)
+class UserAdmin(admin.ModelAdmin):
     list_display = ('username', 'email', 'role')
     list_display_links = ('username',)
     list_editable = ('role',)

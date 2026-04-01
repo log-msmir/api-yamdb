@@ -1,25 +1,13 @@
 from django.db import models
-from django.contrib.auth.models import (
-    AbstractUser, BaseUserManager, UserManager
-)
-from django.core.validators import (
-    MinValueValidator, MaxValueValidator, RegexValidator
-)
+from django.contrib.auth.models import AbstractUser
+from django.core.validators import MinValueValidator, MaxValueValidator
+from django.contrib.auth.validators import UnicodeUsernameValidator
+from django.conf import settings
 
-from .validators import validate_username, validate_year
+from .validators import username_not_in_reserved_names, year_not_in_the_future
 
 
-class UserAPIManager(BaseUserManager):
-    """Кастомный менеджер, без сохранения пароля."""
-
-    def create_user(self, username, email=None, **extra_fields):
-        user = self.model(username=username, email=email, **extra_fields)
-        user.set_unusable_password()
-        user.save()
-        return user
-
-
-class CustomUser(AbstractUser):
+class User(AbstractUser):
     """Расширенная модель пользователя."""
 
     class Role(models.TextChoices):
@@ -27,31 +15,26 @@ class CustomUser(AbstractUser):
         MODERATOR = 'moderator', 'Модератор'
         ADMIN = 'admin', 'Администратор'
 
-    objects = UserManager()
-    api_objects = UserAPIManager()
     username = models.CharField(
-        max_length=150, unique=True,
+        max_length=settings.MAX_LENGTH_USERNAME, unique=True,
         validators=(
-            RegexValidator(
-                regex=r'^[\w.@+-]+\Z',
-                message='Имя пользователя содержит недопустимые символы'
-            ),
-            validate_username
+            UnicodeUsernameValidator(), username_not_in_reserved_names
         ),
         verbose_name='Имя пользователя'
     )
     email = models.EmailField(
-        max_length=254, unique=True, verbose_name='E-mail'
+        unique=True, verbose_name='E-mail'
     )
     first_name = models.CharField(
-        max_length=150, blank=True, verbose_name='Имя'
+        max_length=settings.MAX_LENGTH_FIRST_NAME, blank=True,
+        verbose_name='Имя'
     )
     last_name = models.CharField(
-        max_length=150, blank=True, verbose_name='Фамилия'
+        max_length=settings.MAX_LENGTH_LAST_NAME, blank=True,
+        verbose_name='Фамилия'
     )
     bio = models.TextField(blank=True, verbose_name='Биография')
     role = models.CharField(
-        max_length=15,
         choices=Role,
         default=Role.USER,
         verbose_name='Статус пользователя',
@@ -61,20 +44,17 @@ class CustomUser(AbstractUser):
         return self.username
 
     def is_admin(self) -> bool:
-        return self.role == self.Role.ADMIN
+        return self.role == self.Role.ADMIN or self.is_superuser
 
     def is_moderator(self) -> bool:
         return self.role == self.Role.MODERATOR
-
-    def is_admin_or_moderator(self) -> bool:
-        return self.role in (self.Role.ADMIN, self.Role.MODERATOR)
 
 
 class Review(models.Model):
     """Модель отзывов."""
 
     author = models.ForeignKey(
-        CustomUser,
+        User,
         on_delete=models.CASCADE,
         related_name='reviews_by_author',
         verbose_name='Пользователь',
@@ -117,7 +97,7 @@ class Comments(models.Model):
         verbose_name='Отзыв'
     )
     author = models.ForeignKey(
-        CustomUser, on_delete=models.CASCADE, related_name='comments',
+        User, on_delete=models.CASCADE, related_name='comments',
         verbose_name='Автор'
     )
     text = models.TextField(verbose_name='Текст')
@@ -176,7 +156,7 @@ class Title(models.Model):
         verbose_name='Название', max_length=256
     )
     year = models.PositiveIntegerField(
-        verbose_name='Год издания', validators=(validate_year,)
+        verbose_name='Год издания', validators=(year_not_in_the_future,)
     )
     description = models.TextField(
         verbose_name='Описание', blank=True, default=''

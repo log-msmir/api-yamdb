@@ -1,5 +1,5 @@
-from django.urls import include, path
 from rest_framework.routers import DefaultRouter
+from django.urls import include, path
 
 from . import views
 
@@ -26,7 +26,7 @@ users_urls_v1 = [
     ),
     path(
         'auth/token/',
-        views.CustomTokenObtainPairView.as_view(),
+        views.TokenObtainPairView.as_view(),
         name='token_obtain_pair',
     ),
     path('users/me/', views.UserProfileAPIView.as_view(), name='user_profile'),

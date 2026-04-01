@@ -1,17 +1,14 @@
-import secrets
-import string
-
 from django.conf import settings
+from django.core.mail import send_mail
 
 
-def generate_confirmation_code(
-        max_length: int = settings.CONFIRMATION_CODE_LENGTH,
-        testing: bool = False) -> str:
-    """
-    Функция для генерации кодов подтверждения.
-    Для тестирования выделен код 0.
-    """
-
-    chars = string.ascii_letters + string.digits
-    return ('0' if testing else
-            ''.join(secrets.choice(chars) for _ in range(max_length)))
+def send_confirmation_code(user, confirmation_code) -> None:
+        send_mail(
+                subject="Подтвердите регистрацию",
+                message=(
+                        f'Дорогой, {user.username}!\n\n'
+                        f'Ваш код подтверждения: {confirmation_code}'
+                ),
+                from_email=settings.DEFAULT_FROM_EMAIL,
+                recipient_list=[user.email]
+        )
