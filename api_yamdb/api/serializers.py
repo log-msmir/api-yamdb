@@ -160,7 +160,6 @@ class TitleWriteSerializer(serializers.ModelSerializer):
         allow_null=False, allow_empty=False,
     )
 
-
     class Meta:
         model = Title
         fields = (
