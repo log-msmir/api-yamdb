@@ -117,7 +117,22 @@ SIMPLE_JWT = {
     "ACCESS_TOKEN_LIFETIME": timedelta(minutes=5),
 }
 
+<<<<<<< bugfix/Sereja
+if 'test' in sys.argv:
+    CACHES = {
+        'default': {
+            'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
+            'LOCATION': 'test-cache',
+        }
+    }
+
+ADMIN_METHODS = ('get', 'post', 'patch', 'delete')
+
+MIN_SCORE_VALUE = 1
+MAX_SCORE_VALUE = 10
+=======
 MAX_LENGTH_EMAIL = 254
 MAX_LENGTH_USERNAME = 150
 MAX_LENGTH_FIRST_NAME = 150
 MAX_LENGTH_LAST_NAME = 150
+>>>>>>> develop

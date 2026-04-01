@@ -4,7 +4,12 @@ from django.core.validators import MinValueValidator, MaxValueValidator
 from django.contrib.auth.validators import UnicodeUsernameValidator
 from django.conf import settings
 
+<<<<<<< bugfix/Sereja
+from .validators import validate_username, validate_year
+from api_yamdb.settings import MIN_SCORE_VALUE, MAX_SCORE_VALUE
+=======
 from .validators import username_not_in_reserved_names, year_not_in_the_future
+>>>>>>> develop
 
 
 class User(AbstractUser):
@@ -69,7 +74,8 @@ class Review(models.Model):
     text = models.TextField(verbose_name='Текст отзыва')
     score = models.PositiveSmallIntegerField(
         verbose_name='Оценка',
-        validators=[MinValueValidator(1), MaxValueValidator(10)],
+        validators=[MinValueValidator(MIN_SCORE_VALUE),
+                    MaxValueValidator(MAX_SCORE_VALUE)],
     )
     pub_date = models.DateTimeField(
         auto_now_add=True,
