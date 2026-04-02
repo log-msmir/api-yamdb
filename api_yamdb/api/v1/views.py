@@ -49,8 +49,8 @@ class TokenObtainPairView(APIView):
         user = get_object_or_404(
             User, username=serializer.validated_data['username']
         )
-        conrirmation_code = serializer.validated_data['confirmation_code']
-        if default_token_generator.check_token(user, conrirmation_code):
+        confirmation_code = serializer.validated_data['confirmation_code']
+        if default_token_generator.check_token(user, confirmation_code):
             user.save()
             token = RefreshToken.for_user(user)
             return Response({
