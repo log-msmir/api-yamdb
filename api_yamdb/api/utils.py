@@ -14,3 +14,4 @@ def send_confirmation_code(user, confirmation_code) -> None:
         from_email=settings.DEFAULT_FROM_EMAIL,
         recipient_list=[user.email]
     )
+
