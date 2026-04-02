@@ -38,6 +38,7 @@ class User(AbstractUser):
         choices=Role,
         default=Role.USER,
         verbose_name='Статус пользователя',
+        max_length=15,
     )
 
     def __str__(self):
