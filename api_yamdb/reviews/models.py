@@ -167,8 +167,7 @@ class Title(models.Model):
 
     category = models.ForeignKey(
         Category,
-        on_delete=models.SET_NULL,
-        null=True,
+        on_delete=models.DO_NOTHING,
         related_name='titles_by_category',
         verbose_name='Категория',
     )

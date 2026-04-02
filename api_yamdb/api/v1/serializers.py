@@ -137,7 +137,6 @@ class TitleSerializer(serializers.ModelSerializer):
 
     category = serializers.SlugRelatedField(
         queryset=Category.objects.all(), slug_field='slug',
-        allow_null=False, allow_empty=False,
     )
     genre = serializers.SlugRelatedField(
         queryset=Genre.objects.all(), slug_field='slug', many=True,
