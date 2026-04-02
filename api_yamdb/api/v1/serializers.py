@@ -49,7 +49,7 @@ class TokenObtainSerializer(serializers.Serializer):
         max_length=settings.MAX_LENGTH_USERNAME,
         required=True,
         validators=(
-            username_not_in_reserved_names, UnicodeUsernameValidator
+            username_not_in_reserved_names, UnicodeUsernameValidator()
         )
     )
     confirmation_code = serializers.CharField(
