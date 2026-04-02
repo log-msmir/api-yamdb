@@ -3,7 +3,7 @@ import csv
 from django.core.management.base import BaseCommand
 
 from reviews.models import (
-    User, Review, Comments, Title, Category, Genre, TitleGenre
+    User, Review, Comments, Title, Category, Genre
 )
 
 
@@ -92,7 +92,7 @@ class Command(BaseCommand):
             for row in csv.DictReader(f):
                 title = Title.objects.get(id=row['title_id'])
                 genre = Genre.objects.get(id=row['genre_id'])
-                TitleGenre.objects.get_or_create(title=title, genre=genre)
+                title.genre.add(genre)
         self.stdout.write('✅ Title-Genre')
 
     def import_reviews(self, path):

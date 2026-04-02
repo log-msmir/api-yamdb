@@ -1,21 +1,20 @@
-from django.db.models import Avg
-from django.shortcuts import get_object_or_404
-from django_filters.rest_framework import DjangoFilterBackend
-from django.contrib.auth.tokens import default_token_generator
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status, filters
 from rest_framework_simplejwt.tokens import RefreshToken
-from rest_framework import filters, viewsets, permissions
+from rest_framework import filters, viewsets
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.permissions import IsAuthenticated
+from django.db.models import Avg
+from django.shortcuts import get_object_or_404
+from django_filters.rest_framework import DjangoFilterBackend
+from django.contrib.auth.tokens import default_token_generator
 
 from reviews.models import Review, User, Category, Genre, Title
 from .serializers import (
     UserRegistrationSerializer, TokenObtainSerializer, ReviewSerializer,
     CommentSerializers, UserProfileSerializer, AdministrationUserProfiles,
-    CategorySerializer, GenreSerializer, TitleReadSerializer,
-    TitleWriteSerializer
+    CategorySerializer, GenreSerializer, TitleSerializer,
 )
 from .permissions import (
     IsModeratorOrAdminOrAuthorOrReadOnly, IsAdmin, IsAdminOrReadOnly,
@@ -135,17 +134,13 @@ class UserAdministrationViewSet(viewsets.ModelViewSet):
 class TitleViewSet(viewsets.ModelViewSet):
     """ViewSet для работы с произведениями."""
 
+    serializer_class = TitleSerializer
     filter_backends = (filters.SearchFilter, DjangoFilterBackend)
     search_fields = ('category__slug', 'genre__slug', 'name', 'year')
     filterset_class = TitleFilter
     http_method_names = ('get', 'post', 'patch', 'delete')
     pagination_class = PageNumberPagination
     permission_classes = (IsAdminOrReadOnly,)
-
-    def get_serializer_class(self):
-        if self.request.method in permissions.SAFE_METHODS:
-            return TitleReadSerializer
-        return TitleWriteSerializer
 
     def get_queryset(self):
         return (

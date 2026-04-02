@@ -1,12 +1,8 @@
 from django.contrib import admin
 
 from .models import (
-    Category, Genre, Title, TitleGenre, User, Review, Comments
+    Category, Genre, Title, User, Review, Comments
 )
-
-
-class GenreInLine(admin.TabularInline):
-    model = TitleGenre
 
 
 class CommentInLine(admin.TabularInline):
@@ -63,5 +59,4 @@ class ReviewAdmin(admin.ModelAdmin):
 class TitleAdmin(admin.ModelAdmin):
     list_display = ('id', 'name', 'year')
     list_display_links = ('name',)
-    inlines = (GenreInLine,)
     list_filter = ('year', 'genre', 'category')

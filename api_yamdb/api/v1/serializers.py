@@ -1,6 +1,7 @@
+from rest_framework import serializers
 from django.conf import settings
 from django.contrib.auth.validators import UnicodeUsernameValidator
-from rest_framework import serializers
+
 
 from reviews.models import (
     Category, Comments, User, Genre, Review, Title
@@ -131,21 +132,7 @@ class GenreSerializer(serializers.ModelSerializer):
         fields = ('name', 'slug')
 
 
-class TitleReadSerializer(serializers.ModelSerializer):
-    """Сериализатор для чтения произведения."""
-
-    category = CategorySerializer()
-    genre = GenreSerializer(many=True)
-    rating = serializers.IntegerField(read_only=True, default=None)
-
-    class Meta:
-        model = Title
-        fields = (
-            'id', 'name', 'year', 'rating', 'description', 'genre', 'category'
-        )
-
-
-class TitleWriteSerializer(serializers.ModelSerializer):
+class TitleSerializer(serializers.ModelSerializer):
     """Сериализатор для записи произведения."""
 
     category = serializers.SlugRelatedField(
@@ -155,9 +142,17 @@ class TitleWriteSerializer(serializers.ModelSerializer):
         queryset=Genre.objects.all(), slug_field='slug', many=True,
         allow_null=False, allow_empty=False,
     )
+    rating = serializers.IntegerField(read_only=True, default=None)
 
     class Meta:
         model = Title
         fields = (
-            'id', 'name', 'year', 'description', 'genre', 'category'
+            'id', 'name', 'year', 'rating', 'description', 'genre', 'category'
         )
+
+    def to_representation(self, instance):
+        result = super().to_representation(instance)
+        result['genre'] = GenreSerializer(instance.genre.all(), many=True).data
+        result['category'] = CategorySerializer(instance.category).data
+
+        return result

@@ -185,17 +185,3 @@ class Title(models.Model):
 
     def __str__(self):
         return self.name
-
-
-class TitleGenre(models.Model):
-    """Промежуточная таблица m2m: title & genre."""
-
-    title = models.ForeignKey(
-        Title, on_delete=models.CASCADE, verbose_name='Произведение'
-    )
-    genre = models.ForeignKey(
-        Genre, on_delete=models.CASCADE, verbose_name='Жанр'
-    )
-
-    def __str__(self):
-        return ''
