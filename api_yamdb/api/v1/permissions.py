@@ -21,9 +21,7 @@ class IsAdmin(permissions.BasePermission):
     """Разрешение на доступ, если пользователь аутентифицирован и он админ."""
 
     def has_permission(self, request, view):
-        if not request.user.is_authenticated:
-            return False
-        return request.user.is_admin()
+        return not request.user.is_authenticated or request.user.is_admin()
 
 
 class IsAdminOrReadOnly(permissions.BasePermission):

@@ -20,7 +20,7 @@ from .serializers import (
 from .permissions import (
     IsModeratorOrAdminOrAuthorOrReadOnly, IsAdmin, IsAdminOrReadOnly,
 )
-from .viewsets import ListCreateDestroyViewSet
+from .viewsets import CategoryAndGenryViewSet
 from .filters import TitleFilter
 from api.utils import send_confirmation_code
 
@@ -51,14 +51,14 @@ class TokenObtainPairView(APIView):
             User, username=serializer.validated_data['username']
         )
         confirmation_code = serializer.validated_data['confirmation_code']
-        if default_token_generator.check_token(user, confirmation_code):
-            token = RefreshToken.for_user(user)
-            return Response({
-                'token': str(token.access_token)}, status=status.HTTP_200_OK
+        if not default_token_generator.check_token(user, confirmation_code):
+            return Response(
+                {'confirmation_code': 'Код подтверждения недействителен.'},
+                status=status.HTTP_400_BAD_REQUEST
             )
-        return Response(
-            {'confirmation_code': 'Код подтверждения недействителен.'},
-            status=status.HTTP_400_BAD_REQUEST
+        token = RefreshToken.for_user(user)
+        return Response({
+            'token': str(token.access_token)}, status=status.HTTP_200_OK
         )
 
 
@@ -153,14 +153,14 @@ class TitleViewSet(viewsets.ModelViewSet):
         return TitleWriteSerializer
 
 
-class CategoryViewSet(ListCreateDestroyViewSet):
+class CategoryViewSet(CategoryAndGenryViewSet):
     """ViewSet для работы с категориями."""
 
     queryset = Category.objects.order_by('name')
     serializer_class = CategorySerializer
 
 
-class GenreViewSet(ListCreateDestroyViewSet):
+class GenreViewSet(CategoryAndGenryViewSet):
     """ViewSet для работы с жанрами."""
 
     queryset = Genre.objects.order_by('name')
