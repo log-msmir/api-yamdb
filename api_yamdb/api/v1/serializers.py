@@ -2,7 +2,6 @@ from rest_framework import serializers
 from django.conf import settings
 from django.contrib.auth.validators import UnicodeUsernameValidator
 
-
 from reviews.models import (
     Category, Comments, User, Genre, Review, Title
 )
@@ -32,7 +31,6 @@ class UserRegistrationSerializer(serializers.Serializer):
             User.objects.filter(email=attrs.get('email')).first()
         )
         if user_by_username != user_by_email:
-            print(user_by_username, user_by_email)
             errors = {}
             if user_by_username is not None:
                 errors.update({'username': 'Имя пользователя занято.'})
@@ -132,7 +130,21 @@ class GenreSerializer(serializers.ModelSerializer):
         fields = ('name', 'slug')
 
 
-class TitleSerializer(serializers.ModelSerializer):
+class TitleReadSerializer(serializers.ModelSerializer):
+    """Сериализатор для чтения произведения."""
+
+    category = CategorySerializer()
+    genre = GenreSerializer(many=True)
+    rating = serializers.IntegerField(read_only=True, default=None)
+
+    class Meta:
+        model = Title
+        fields = (
+            'id', 'name', 'year', 'rating', 'description', 'genre', 'category'
+        )
+
+
+class TitleWriteSerializer(serializers.ModelSerializer):
     """Сериализатор для записи произведения."""
 
     category = serializers.SlugRelatedField(
@@ -143,17 +155,12 @@ class TitleSerializer(serializers.ModelSerializer):
         queryset=Genre.objects.all(), slug_field='slug', many=True,
         allow_null=False, allow_empty=False,
     )
-    rating = serializers.IntegerField(read_only=True, default=None)
 
     class Meta:
         model = Title
         fields = (
-            'id', 'name', 'year', 'rating', 'description', 'genre', 'category'
+            'id', 'name', 'year', 'description', 'genre', 'category'
         )
 
     def to_representation(self, instance):
-        result = super().to_representation(instance)
-        result['genre'] = GenreSerializer(instance.genre.all(), many=True).data
-        result['category'] = CategorySerializer(instance.category).data
-
-        return result
+        return TitleReadSerializer(instance).data

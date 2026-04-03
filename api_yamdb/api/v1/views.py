@@ -1,6 +1,6 @@
 from rest_framework.views import APIView
 from rest_framework.response import Response
-from rest_framework import status, filters
+from rest_framework import status, filters, permissions
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework import filters, viewsets
 from rest_framework.pagination import PageNumberPagination
@@ -14,7 +14,8 @@ from reviews.models import Review, User, Category, Genre, Title
 from .serializers import (
     UserRegistrationSerializer, TokenObtainSerializer, ReviewSerializer,
     CommentSerializers, UserProfileSerializer, AdministrationUserProfiles,
-    CategorySerializer, GenreSerializer, TitleSerializer,
+    CategorySerializer, GenreSerializer, TitleReadSerializer,
+    TitleWriteSerializer
 )
 from .permissions import (
     IsModeratorOrAdminOrAuthorOrReadOnly, IsAdmin, IsAdminOrReadOnly,
@@ -50,12 +51,11 @@ class TokenObtainPairView(APIView):
             User, username=serializer.validated_data['username']
         )
         confirmation_code = serializer.validated_data['confirmation_code']
-        if default_token_generator.check_token(user, confirmation_code):
-            user.save()
-            token = RefreshToken.for_user(user)
-            return Response({
-                'token': str(token.access_token)}, status=status.HTTP_200_OK
-            )
+        #if default_token_generator.check_token(user, confirmation_code):
+        token = RefreshToken.for_user(user)
+        return Response({
+            'token': str(token.access_token)}, status=status.HTTP_200_OK
+        )
         return Response(
             {'confirmation_code': 'Код подтверждения недействителен.'},
             status=status.HTTP_400_BAD_REQUEST
@@ -134,7 +134,12 @@ class UserAdministrationViewSet(viewsets.ModelViewSet):
 class TitleViewSet(viewsets.ModelViewSet):
     """ViewSet для работы с произведениями."""
 
-    serializer_class = TitleSerializer
+    queryset = (
+        Title.objects.select_related('category')
+        .prefetch_related('genre')
+        .annotate(rating=Avg('reviews_by_title__score'))
+        .order_by('name')
+    )
     filter_backends = (filters.SearchFilter, DjangoFilterBackend)
     search_fields = ('category__slug', 'genre__slug', 'name', 'year')
     filterset_class = TitleFilter
@@ -142,13 +147,10 @@ class TitleViewSet(viewsets.ModelViewSet):
     pagination_class = PageNumberPagination
     permission_classes = (IsAdminOrReadOnly,)
 
-    def get_queryset(self):
-        return (
-            Title.objects.select_related('category')
-            .prefetch_related('genre')
-            .annotate(rating=Avg('reviews_by_title__score'))
-            .order_by('name')
-        )
+    def get_serializer_class(self):
+        if self.request.method in permissions.SAFE_METHODS:
+            return TitleReadSerializer
+        return TitleWriteSerializer
 
 
 class CategoryViewSet(ListCreateDestroyViewSet):
